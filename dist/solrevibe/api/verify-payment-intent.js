@@ -42,13 +42,16 @@ module.exports = async function handler(req, res) {
       }
     }
 
+    const safeMetadata = { ...(intent.metadata || {}) };
+    delete safeMetadata.vc_warranty_cipher;
+
     return res.status(200).json({
       id: intent.id,
       status: intent.status,
       amount: intent.amount,
       currency: intent.currency,
       receipt_email: intent.receipt_email,
-      metadata: intent.metadata || {},
+      metadata: safeMetadata,
       shipping: intent.shipping || null,
       crmSync,
     });

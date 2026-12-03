@@ -3,10 +3,53 @@
  * Prefixed with '_' so Vercel does not expose it as a standalone API route.
  */
 
+const crypto = require('crypto');
 const { stripeRequest } = require('./_stripe');
 
 const syncedPaymentIntents = new Set();
 const inFlightSyncs = new Map();
+
+function getWarrantyCipherKey() {
+  const secret = String(
+    process.env.FORM_SECURITY_SECRET ||
+      process.env.STRIPE_WEBHOOK_SECRET ||
+      process.env.STRIPE_SECRET_KEY ||
+      ''
+  ).trim();
+  if (!secret) return null;
+  return crypto.createHash('sha256').update(`solrevibe:warranty:${secret}`).digest();
+}
+
+function encryptWarrantyId(plainText) {
+  const clean = String(plainText || '').trim().slice(0, 120);
+  if (!clean) return '';
+  const key = getWarrantyCipherKey();
+  if (!key) return '';
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const encrypted = Buffer.concat([cipher.update(clean, 'utf8'), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `v1.${iv.toString('base64url')}.${tag.toString('base64url')}.${encrypted.toString('base64url')}`;
+}
+
+function decryptWarrantyId(token) {
+  const raw = String(token || '').trim();
+  if (!raw || !raw.startsWith('v1.')) return '';
+  const key = getWarrantyCipherKey();
+  if (!key) return '';
+  try {
+    const parts = raw.split('.');
+    if (parts.length !== 4) return '';
+    const iv = Buffer.from(parts[1], 'base64url');
+    const tag = Buffer.from(parts[2], 'base64url');
+    const data = Buffer.from(parts[3], 'base64url');
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8').trim();
+  } catch (_) {
+    return '';
+  }
+}
 
 function buildOrderCRMPayload(intent) {
   const meta = (intent && intent.metadata) || {};
@@ -74,6 +117,12 @@ function buildOrderCRMPayload(intent) {
   const billingAddress = meta.billing_address || billingAddressFromCharge || shippingAddressFull;
   const billingSameAsShipping = String(meta.billing_same_as_shipping || (billingAddress === shippingAddressFull ? 'true' : 'false'));
 
+  const warrantyIdFull =
+    decryptWarrantyId(meta.vc_warranty_cipher) ||
+    meta.warranty_id_full ||
+    meta.warranty_id_status ||
+    '';
+
   const normalizedMetadata = {
     ...meta,
     source: meta.source || 'solrevibe.com',
@@ -89,12 +138,14 @@ function buildOrderCRMPayload(intent) {
     postal_code: postalCode,
     country,
     warranty_id_status: meta.warranty_id_status || '',
+    warranty_id_full: warrantyIdFull,
     billing_same_as_shipping: billingSameAsShipping,
     billing_address: billingAddress,
     payment_method_summary: paymentMethodSummary,
     charge_id: chargeId,
     receipt_url: receiptUrl,
   };
+  delete normalizedMetadata.vc_warranty_cipher;
 
   return {
     event: 'order_completed',
@@ -129,6 +180,7 @@ function buildOrderCRMPayload(intent) {
     billing_same_as_shipping: billingSameAsShipping,
     billing_address: billingAddress,
     warranty_id_status: normalizedMetadata.warranty_id_status,
+    warranty_id_full: warrantyIdFull,
     payment_method_summary: paymentMethodSummary,
     receipt_url: receiptUrl,
     submittedAt: new Date().toISOString(),
@@ -262,6 +314,8 @@ async function syncPaidOrderToVisionControl(intent) {
 
 module.exports = {
   buildOrderCRMPayload,
+  encryptWarrantyId,
+  decryptWarrantyId,
   getOrderWebhookUrl,
   syncPaidOrderToVisionControl,
 };

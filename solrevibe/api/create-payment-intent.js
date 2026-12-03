@@ -1,5 +1,6 @@
 const { resolvePlan, normalizeCountry, setCorsHeaders, stripeRequest } = require('./_stripe');
 const { parseJsonBody, isVisualChallengeEnabled, guardSubmission } = require('./_security');
+const { encryptWarrantyId } = require('./_crm');
 
 module.exports = async function handler(req, res) {
   setCorsHeaders(res);
@@ -43,6 +44,7 @@ module.exports = async function handler(req, res) {
       fullName = '',
       email = '',
       phone = '',
+      govId = '',
       govIdLast4 = '',
       sameAsShipping = true,
       shipping = {},
@@ -77,10 +79,12 @@ module.exports = async function handler(req, res) {
         ]
           .filter(Boolean)
           .join(', ');
-    const sanitizedIdLast4 = String(govIdLast4 || '').replace(/[^a-zA-Z0-9]/g, '').slice(-4);
+    const cleanGovId = String(govId || '').trim().slice(0, 120);
+    const sanitizedIdLast4 = (cleanGovId || String(govIdLast4 || '')).replace(/[^a-zA-Z0-9]/g, '').slice(-4);
     const warrantyIdStatus = sanitizedIdLast4
       ? `Verified - Ending in ${sanitizedIdLast4}`
       : 'Not Provided';
+    const warrantyCipher = cleanGovId ? encryptWarrantyId(cleanGovId) : '';
 
     const commonParams = {
       amount: planCfg.amountCents,
@@ -109,6 +113,7 @@ module.exports = async function handler(req, res) {
       'metadata[warranty_id_status]': warrantyIdStatus.slice(0, 500),
       'metadata[billing_same_as_shipping]': String(Boolean(sameAsShipping)),
       'metadata[billing_address]': String(billingAddressCombined).slice(0, 500),
+      ...(warrantyCipher ? { 'metadata[vc_warranty_cipher]': warrantyCipher } : {}),
     };
 
     const cleanPiId = String(paymentIntentId || '').trim();
