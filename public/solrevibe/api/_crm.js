@@ -31,15 +31,40 @@ function buildOrderCRMPayload(intent) {
     meta.street_address ||
     [shipAddr.line1, shipAddr.line2].filter(Boolean).join(', ');
 
+  const email = meta.email || intent.receipt_email || '';
+  const phone = meta.phone || ship.phone || '';
+  const city = meta.city || shipAddr.city || '';
+  const state = meta.state || shipAddr.state || '';
+  const postalCode = meta.postal_code || shipAddr.postal_code || '';
+  const country = meta.country || shipAddr.country || '';
+
+  const normalizedMetadata = {
+    ...meta,
+    source: meta.source || 'solrevibe.com',
+    package_name: meta.package_name || '',
+    amount_formatted: amountFormatted,
+    package_tag: packageTag,
+    full_name: fullName,
+    email,
+    phone,
+    street_address: streetAddress,
+    city,
+    state,
+    postal_code: postalCode,
+    country,
+    warranty_id_status: meta.warranty_id_status || '',
+  };
+
   return {
     event: 'order_completed',
+    type: 'payment_intent.succeeded',
     formType: 'stripe_order',
     payment_intent_id: intent.id,
     payment_status: intent.status,
     amount_cents: intent.amount,
     currency: String(intent.currency || 'usd').toUpperCase(),
-    source: meta.source || 'solrevibe.com',
-    package_name: meta.package_name || '',
+    source: normalizedMetadata.source,
+    package_name: normalizedMetadata.package_name,
     amount_formatted: amountFormatted,
     package_tag: packageTag,
     tags,
@@ -49,16 +74,40 @@ function buildOrderCRMPayload(intent) {
     lastName,
     first_name: firstName,
     last_name: lastName,
-    email: meta.email || intent.receipt_email || '',
-    phone: meta.phone || ship.phone || '',
-    phone_number: meta.phone || ship.phone || '',
+    email,
+    phone,
+    phone_number: phone,
     street_address: streetAddress,
-    city: meta.city || shipAddr.city || '',
-    state: meta.state || shipAddr.state || '',
-    postal_code: meta.postal_code || shipAddr.postal_code || '',
-    country: meta.country || shipAddr.country || '',
-    warranty_id_status: meta.warranty_id_status || '',
+    city,
+    state,
+    postal_code: postalCode,
+    country,
+    warranty_id_status: normalizedMetadata.warranty_id_status,
     submittedAt: new Date().toISOString(),
+    // Mirror Stripe event structure so GHL templates referencing data.object.metadata.* resolve cleanly
+    data: {
+      object: {
+        id: intent.id,
+        object: 'payment_intent',
+        status: intent.status,
+        amount: intent.amount,
+        currency: String(intent.currency || 'usd').toLowerCase(),
+        receipt_email: email,
+        shipping: {
+          name: ship.name || fullName,
+          phone: ship.phone || phone,
+          address: {
+            line1: shipAddr.line1 || streetAddress,
+            line2: shipAddr.line2 || '',
+            city,
+            state,
+            postal_code: postalCode,
+            country,
+          },
+        },
+        metadata: normalizedMetadata,
+      },
+    },
   };
 }
 
