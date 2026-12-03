@@ -1,4 +1,5 @@
 const { setCorsHeaders, stripeRequest } = require('./_stripe');
+const { syncPaidOrderToVisionControl } = require('./_crm');
 
 module.exports = async function handler(req, res) {
   setCorsHeaders(res);
@@ -26,6 +27,16 @@ module.exports = async function handler(req, res) {
 
     const intent = await stripeRequest('GET', `/payment_intents/${paymentIntentId}`);
 
+    let crmSync = { forwarded: false, alreadySynced: false, reason: 'payment_not_succeeded' };
+    if (intent.status === 'succeeded') {
+      try {
+        crmSync = await syncPaidOrderToVisionControl(intent);
+      } catch (crmErr) {
+        console.warn('[verify-payment-intent] CRM sync warning:', crmErr.message);
+        crmSync = { forwarded: false, alreadySynced: false, reason: 'crm_error' };
+      }
+    }
+
     return res.status(200).json({
       id: intent.id,
       status: intent.status,
@@ -34,6 +45,7 @@ module.exports = async function handler(req, res) {
       receipt_email: intent.receipt_email,
       metadata: intent.metadata || {},
       shipping: intent.shipping || null,
+      crmSync,
     });
   } catch (err) {
     console.error('[verify-payment-intent] Error:', err.message);

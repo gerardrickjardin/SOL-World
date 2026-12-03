@@ -3288,6 +3288,12 @@
 
                 if (paymentIntent && (paymentIntent.status === 'succeeded' || paymentIntent.status === 'processing')) {
                     activePaymentIntentId = null;
+                    if (paymentIntent.status === 'succeeded') {
+                        fetch(`/api/verify-payment-intent?payment_intent=${encodeURIComponent(paymentIntent.id)}`, {
+                            method: 'GET',
+                            keepalive: true
+                        }).catch(() => {});
+                    }
                     const cfg = PLAN_CONFIGS[selectedPlan] || PLAN_CONFIGS.complete;
                     const idLast4 = govIdLast4;
                     const fullStreet = suite ? `${address}, ${suite}` : address;
