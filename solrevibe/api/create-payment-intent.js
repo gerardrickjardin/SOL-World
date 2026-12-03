@@ -39,13 +39,12 @@ module.exports = async function handler(req, res) {
 
     const {
       plan,
+      paymentIntentId = '',
       fullName = '',
       email = '',
       phone = '',
       govIdLast4 = '',
       shipping = {},
-      billing = {},
-      sameAsShipping = true,
     } = body;
 
     const cleanName = guard.normalized.fullName || String(fullName).trim();
@@ -56,30 +55,23 @@ module.exports = async function handler(req, res) {
     const cleanCity = String(shipping.city || '').trim();
     const cleanState = String(shipping.state || '').trim();
     const cleanPostal = String(shipping.postalCode || '').trim();
-    const cleanCountry = normalizeCountry(shipping.country);
+    const cleanCountry = normalizeCountry(shipping.country || shipping.countryName);
+    const cleanCountryLabel = String(shipping.countryName || shipping.country || cleanCountry).trim();
 
     if (!cleanLine1 || !cleanCity || !cleanState || !cleanPostal) {
       return res.status(400).json({ error: 'Please complete all required shipping address fields.' });
     }
 
     const planCfg = resolvePlan(plan);
+    const streetAddressCombined = cleanLine2 ? `${cleanLine1}, ${cleanLine2}` : cleanLine1;
     const sanitizedIdLast4 = String(govIdLast4 || '').replace(/[^a-zA-Z0-9]/g, '').slice(-4);
+    const warrantyIdStatus = sanitizedIdLast4
+      ? `Verified - Ending in ${sanitizedIdLast4}`
+      : 'Not Provided';
 
-    const billingSummary = sameAsShipping
-      ? `${cleanLine1}${cleanLine2 ? ', ' + cleanLine2 : ''}, ${cleanCity}, ${cleanState} ${cleanPostal}, ${cleanCountry}`
-      : [
-          billing.line1,
-          billing.city,
-          `${billing.state || ''} ${billing.postalCode || ''}`.trim(),
-        ]
-          .filter(Boolean)
-          .join(', ');
-
-    const stripeParams = {
+    const commonParams = {
       amount: planCfg.amountCents,
-      currency: 'usd',
-      'automatic_payment_methods[enabled]': 'true',
-      description: `${planCfg.name} — ${planCfg.description}`,
+      description: `${planCfg.name} (${planCfg.priceFormatted})`,
       receipt_email: cleanEmail,
       'shipping[name]': cleanName,
       'shipping[phone]': cleanPhone,
@@ -89,18 +81,42 @@ module.exports = async function handler(req, res) {
       'shipping[address][state]': cleanState,
       'shipping[address][postal_code]': cleanPostal,
       'shipping[address][country]': cleanCountry,
-      'metadata[plan]': planCfg.key,
-      'metadata[package_name]': planCfg.name,
-      'metadata[customer_name]': cleanName,
-      'metadata[customer_email]': cleanEmail,
-      'metadata[customer_phone]': cleanPhone,
-      'metadata[warranty_id_last4]': sanitizedIdLast4,
-      'metadata[billing_same_as_shipping]': String(Boolean(sameAsShipping)),
-      'metadata[billing_address]': billingSummary.slice(0, 490),
       'metadata[source]': 'solrevibe.com',
+      'metadata[package_name]': String(planCfg.name).slice(0, 500),
+      'metadata[amount_formatted]': String(planCfg.priceFormatted).slice(0, 500),
+      'metadata[package_tag]': String(planCfg.packageTag).slice(0, 500),
+      'metadata[full_name]': String(cleanName).slice(0, 500),
+      'metadata[email]': String(cleanEmail).slice(0, 500),
+      'metadata[phone]': String(cleanPhone).slice(0, 500),
+      'metadata[street_address]': String(streetAddressCombined).slice(0, 500),
+      'metadata[city]': String(cleanCity).slice(0, 500),
+      'metadata[state]': String(cleanState).slice(0, 500),
+      'metadata[postal_code]': String(cleanPostal).slice(0, 500),
+      'metadata[country]': String(cleanCountryLabel).slice(0, 500),
+      'metadata[warranty_id_status]': warrantyIdStatus.slice(0, 500),
     };
 
-    const intent = await stripeRequest('POST', '/payment_intents', stripeParams);
+    const cleanPiId = String(paymentIntentId || '').trim();
+    let intent = null;
+
+    if (/^pi_[a-zA-Z0-9]+$/.test(cleanPiId)) {
+      try {
+        const updated = await stripeRequest('POST', `/payment_intents/${cleanPiId}`, commonParams);
+        if (updated && updated.status !== 'succeeded' && updated.status !== 'canceled') {
+          intent = updated;
+        }
+      } catch (updateErr) {
+        console.warn('[create-payment-intent] Update fallback to create:', updateErr.message);
+      }
+    }
+
+    if (!intent) {
+      intent = await stripeRequest('POST', '/payment_intents', {
+        currency: 'usd',
+        'automatic_payment_methods[enabled]': 'true',
+        ...commonParams,
+      });
+    }
 
     return res.status(200).json({
       clientSecret: intent.client_secret,
@@ -108,6 +124,9 @@ module.exports = async function handler(req, res) {
       amountCents: planCfg.amountCents,
       planKey: planCfg.key,
       planName: planCfg.name,
+      packageName: planCfg.name,
+      amountFormatted: planCfg.priceFormatted,
+      packageTag: planCfg.packageTag,
     });
   } catch (err) {
     console.error('[create-payment-intent] Error:', err.message);

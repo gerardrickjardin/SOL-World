@@ -12,30 +12,38 @@ const PLAN_CATALOG = {
   experience: {
     key: 'experience',
     amountCents: 199500,
-    priceFormatted: '$1,995.00',
-    name: 'SOL REViBE Home Experience',
+    priceFormatted: '$1,995',
+    name: 'Home Experience (P90 Plus + TAGs)',
+    packageTag: 'sol-revibe-home-experience',
     description: 'OlyLife P90+ device + Therapeutic Audio Guides (TAGs)',
   },
   complete: {
     key: 'complete',
     amountCents: 299500,
-    priceFormatted: '$2,995.00',
-    name: 'SOL REViBE Complete Home Setup',
+    priceFormatted: '$2,995',
+    name: 'Complete Home Setup (All 14 Items)',
+    packageTag: 'sol-revibe-complete-setup',
     description: 'Complete 14-item turnkey home mind-body station setup',
   },
   b2b: {
     key: 'b2b',
     amountCents: 399500,
-    priceFormatted: '$3,995.00',
+    priceFormatted: '$3,995',
     name: 'SOL REViBE Business-in-a-Box Station',
+    packageTag: 'sol-revibe-b2b-station',
     description: 'Commercial-grade PEMF station & showcase allocation package',
   },
 };
 
 function resolvePlan(rawPlan) {
   const key = String(rawPlan || 'complete').toLowerCase().trim();
-  if (key === 'station' || key === 'commercial') return PLAN_CATALOG.b2b;
-  return PLAN_CATALOG[key] || PLAN_CATALOG.complete;
+  if (key === 'experience' || key === 'home-experience' || key === 'home_experience' || key === 'sol-revibe-home-experience') {
+    return PLAN_CATALOG.experience;
+  }
+  if (key === 'station' || key === 'commercial' || key === 'b2b' || key === 'sol-revibe-b2b-station') {
+    return PLAN_CATALOG.b2b;
+  }
+  return PLAN_CATALOG.complete;
 }
 
 function normalizeCountry(rawCountry) {
@@ -82,7 +90,8 @@ async function stripeRequest(method, path, formParams = null) {
   if (formParams && method !== 'GET') {
     const body = new URLSearchParams();
     Object.entries(formParams).forEach(([k, v]) => {
-      if (v !== undefined && v !== null && v !== '') {
+      if (v === undefined || v === null) return;
+      if (k.startsWith('metadata[') || v !== '') {
         body.append(k, String(v));
       }
     });

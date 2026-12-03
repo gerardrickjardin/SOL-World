@@ -2815,6 +2815,7 @@
         let stripeElements = null;
         let stripePaymentElement = null;
         let stripeReady = false;
+        let activePaymentIntentId = null;
 
         const STRIPE_PK_FALLBACK = 'pk_live_51RNscyGYjYbvkxDDieRGNFfxUFdRzUPDMFdVAhtvSg1pko7XNu63av6QYkIi2qcCxSr7YU1jpXr9EQbLTmf8nCfp00NLG6yWlF';
 
@@ -3033,7 +3034,12 @@
 
                 if (data.status === 'succeeded' || data.status === 'processing') {
                     const meta = data.metadata || {};
-                    const planCfg = PLAN_CONFIGS[normalizePlanKey(meta.plan || selectedPlan)] || PLAN_CONFIGS.complete;
+                    const resolvedPlanKey = meta.package_tag === 'sol-revibe-home-experience'
+                        ? 'experience'
+                        : meta.package_tag === 'sol-revibe-complete-setup'
+                            ? 'complete'
+                            : (meta.plan || selectedPlan);
+                    const planCfg = PLAN_CONFIGS[normalizePlanKey(resolvedPlanKey)] || PLAN_CONFIGS.complete;
                     const ship = data.shipping || {};
                     const shipAddrObj = ship.address || {};
                     const shipStr = shipAddrObj.line1
@@ -3042,15 +3048,18 @@
                     const dollars = typeof data.amount === 'number'
                         ? '$' + (data.amount / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
                         : planCfg.priceFormatted;
+                    const parsedWarrantyLast4 = String(meta.warranty_id_status || '').replace(/^Verified\s*-\s*Ending\s*in\s*/i, '').trim()
+                        || meta.warranty_id_last4
+                        || '0000';
 
                     showConfirmedOrderModal({
                         orderRef: data.id,
-                        customerName: meta.customer_name || ship.name || 'Valued Customer',
+                        customerName: meta.full_name || meta.customer_name || ship.name || 'Valued Customer',
                         packageName: meta.package_name || planCfg.confPackage,
-                        warrantyLast4: meta.warranty_id_last4 || '0000',
+                        warrantyLast4: parsedWarrantyLast4,
                         amountFormatted: dollars,
                         shipAddress: shipStr,
-                        email: data.receipt_email || meta.customer_email || ''
+                        email: data.receipt_email || meta.email || meta.customer_email || ''
                     });
                 } else {
                     showPaymentError('Your payment was not completed (status: ' + data.status + '). No charge has been captured.');
@@ -3204,15 +3213,17 @@
                 const _security = window.SOLFormShield
                     ? await window.SOLFormShield.getSecurityPayload(checkoutForm, 'stripe_checkout')
                     : undefined;
+                const govIdLast4 = govId.replace(/[^a-zA-Z0-9]/g, '').slice(-4);
                 const intentRes = await fetch('/api/create-payment-intent', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         plan: selectedPlan,
+                        paymentIntentId: activePaymentIntentId || undefined,
                         fullName,
                         email,
                         phone,
-                        govIdLast4: govId.slice(-4),
+                        govIdLast4,
                         sameAsShipping,
                         shipping: {
                             line1: address,
@@ -3220,7 +3231,8 @@
                             city,
                             state,
                             postalCode: zip,
-                            country: countryCode
+                            country: countryCode,
+                            countryName: country
                         },
                         billing: {
                             line1: billAddress,
@@ -3238,6 +3250,9 @@
                         window.SOLFormShield.syncErrorResponse(checkoutForm, intentData);
                     }
                     throw new Error(intentData.error || 'Could not initialize payment. Please try again.');
+                }
+                if (intentData.paymentIntentId) {
+                    activePaymentIntentId = intentData.paymentIntentId;
                 }
 
                 // 3. Confirm payment via Stripe
@@ -3272,8 +3287,9 @@
                 }
 
                 if (paymentIntent && (paymentIntent.status === 'succeeded' || paymentIntent.status === 'processing')) {
+                    activePaymentIntentId = null;
                     const cfg = PLAN_CONFIGS[selectedPlan] || PLAN_CONFIGS.complete;
-                    const idLast4 = govId.length > 4 ? govId.slice(-4) : govId;
+                    const idLast4 = govIdLast4;
                     const fullStreet = suite ? `${address}, ${suite}` : address;
 
                     showConfirmedOrderModal({
