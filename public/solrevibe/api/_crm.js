@@ -43,6 +43,37 @@ function buildOrderCRMPayload(intent) {
   const postalCode = meta.postal_code || shipAddr.postal_code || '';
   const country = meta.country || shipAddr.country || '';
 
+  const shippingAddressFull = [
+    streetAddress,
+    city,
+    [state, postalCode].filter(Boolean).join(' '),
+    country,
+  ]
+    .filter(Boolean)
+    .join(', ');
+
+  const charge = intent && typeof intent.latest_charge === 'object' ? intent.latest_charge : null;
+  const chargeId = (charge && charge.id) || (typeof intent.latest_charge === 'string' ? intent.latest_charge : '');
+  const receiptUrl = (charge && charge.receipt_url) || '';
+  const pmDetails = charge && charge.payment_method_details ? charge.payment_method_details : null;
+  const cardDetails = pmDetails && pmDetails.card ? pmDetails.card : null;
+  const paymentMethodSummary = cardDetails
+    ? `${String(cardDetails.brand || 'Card').replace(/^./, (c) => c.toUpperCase())} •••• ${cardDetails.last4 || ''}${cardDetails.exp_month && cardDetails.exp_year ? ` (Exp ${String(cardDetails.exp_month).padStart(2, '0')}/${cardDetails.exp_year})` : ''}`.trim()
+    : (pmDetails && pmDetails.type ? String(pmDetails.type) : '');
+
+  const chargeBillingAddr = (charge && charge.billing_details && charge.billing_details.address) || {};
+  const billingAddressFromCharge = [
+    chargeBillingAddr.line1,
+    chargeBillingAddr.line2,
+    chargeBillingAddr.city,
+    [chargeBillingAddr.state, chargeBillingAddr.postal_code].filter(Boolean).join(' '),
+    chargeBillingAddr.country,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const billingAddress = meta.billing_address || billingAddressFromCharge || shippingAddressFull;
+  const billingSameAsShipping = String(meta.billing_same_as_shipping || (billingAddress === shippingAddressFull ? 'true' : 'false'));
+
   const normalizedMetadata = {
     ...meta,
     source: meta.source || 'solrevibe.com',
@@ -58,6 +89,11 @@ function buildOrderCRMPayload(intent) {
     postal_code: postalCode,
     country,
     warranty_id_status: meta.warranty_id_status || '',
+    billing_same_as_shipping: billingSameAsShipping,
+    billing_address: billingAddress,
+    payment_method_summary: paymentMethodSummary,
+    charge_id: chargeId,
+    receipt_url: receiptUrl,
   };
 
   return {
@@ -65,6 +101,7 @@ function buildOrderCRMPayload(intent) {
     type: 'payment_intent.succeeded',
     formType: 'stripe_order',
     payment_intent_id: intent.id,
+    charge_id: chargeId,
     payment_status: intent.status,
     amount_cents: intent.amount,
     amount_dollars: amountDollars,
@@ -88,7 +125,12 @@ function buildOrderCRMPayload(intent) {
     state,
     postal_code: postalCode,
     country,
+    shipping_address_full: shippingAddressFull,
+    billing_same_as_shipping: billingSameAsShipping,
+    billing_address: billingAddress,
     warranty_id_status: normalizedMetadata.warranty_id_status,
+    payment_method_summary: paymentMethodSummary,
+    receipt_url: receiptUrl,
     submittedAt: new Date().toISOString(),
     // Mirror Stripe event structure so GHL templates referencing data.object.metadata.* resolve cleanly
     data: {

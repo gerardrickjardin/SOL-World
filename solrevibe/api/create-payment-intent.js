@@ -44,7 +44,9 @@ module.exports = async function handler(req, res) {
       email = '',
       phone = '',
       govIdLast4 = '',
+      sameAsShipping = true,
       shipping = {},
+      billing = {},
     } = body;
 
     const cleanName = guard.normalized.fullName || String(fullName).trim();
@@ -64,6 +66,17 @@ module.exports = async function handler(req, res) {
 
     const planCfg = resolvePlan(plan);
     const streetAddressCombined = cleanLine2 ? `${cleanLine1}, ${cleanLine2}` : cleanLine1;
+    const billingAddressCombined = sameAsShipping
+      ? `${streetAddressCombined}, ${cleanCity}, ${cleanState} ${cleanPostal}, ${cleanCountryLabel}`
+      : [
+          String(billing.line1 || '').trim(),
+          String(billing.city || '').trim(),
+          [String(billing.state || '').trim(), String(billing.postalCode || '').trim()]
+            .filter(Boolean)
+            .join(' '),
+        ]
+          .filter(Boolean)
+          .join(', ');
     const sanitizedIdLast4 = String(govIdLast4 || '').replace(/[^a-zA-Z0-9]/g, '').slice(-4);
     const warrantyIdStatus = sanitizedIdLast4
       ? `Verified - Ending in ${sanitizedIdLast4}`
@@ -94,6 +107,8 @@ module.exports = async function handler(req, res) {
       'metadata[postal_code]': String(cleanPostal).slice(0, 500),
       'metadata[country]': String(cleanCountryLabel).slice(0, 500),
       'metadata[warranty_id_status]': warrantyIdStatus.slice(0, 500),
+      'metadata[billing_same_as_shipping]': String(Boolean(sameAsShipping)),
+      'metadata[billing_address]': String(billingAddressCombined).slice(0, 500),
     };
 
     const cleanPiId = String(paymentIntentId || '').trim();

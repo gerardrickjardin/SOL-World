@@ -107,10 +107,10 @@ async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid PaymentIntent payload in Stripe webhook.' });
     }
 
-    // Fetch authoritative PaymentIntent from Stripe so Option 1 & Option 2 share vc_crm_synced state
+    // Fetch authoritative PaymentIntent from Stripe so Option 1 & Option 2 share vc_crm_synced state & charge details
     let freshIntent = eventIntent;
     if (process.env.STRIPE_SECRET_KEY) {
-      freshIntent = await stripeRequest('GET', `/payment_intents/${eventIntent.id}`);
+      freshIntent = await stripeRequest('GET', `/payment_intents/${eventIntent.id}?expand[]=latest_charge`);
     }
 
     const crmSync = await syncPaidOrderToVisionControl(freshIntent);
