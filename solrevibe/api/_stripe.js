@@ -33,10 +33,44 @@ const PLAN_CATALOG = {
     packageTag: 'sol-revibe-b2b-station',
     description: 'Commercial-grade PEMF station & showcase allocation package',
   },
+  // Temporary $1 test plans used exclusively by /payment while verifying live card -> Doug CRM flow
+  test_experience: {
+    key: 'test-experience',
+    amountCents: 100,
+    priceFormatted: '$1',
+    name: 'Home Experience (P90 Plus + TAGs)',
+    packageTag: 'sol-revibe-home-experience',
+    description: 'TEST ($1) — OlyLife P90+ device + Therapeutic Audio Guides (TAGs)',
+  },
+  test_complete: {
+    key: 'test-complete',
+    amountCents: 100,
+    priceFormatted: '$1',
+    name: 'Complete Home Setup (All 14 Items)',
+    packageTag: 'sol-revibe-complete-setup',
+    description: 'TEST ($1) — Complete 14-item turnkey home mind-body station setup',
+  },
+  test_b2b: {
+    key: 'test-b2b',
+    amountCents: 100,
+    priceFormatted: '$1',
+    name: 'SOL REViBE Business-in-a-Box Station',
+    packageTag: 'sol-revibe-b2b-station',
+    description: 'TEST ($1) — Commercial-grade PEMF station & showcase allocation package',
+  },
 };
 
 function resolvePlan(rawPlan) {
   const key = String(rawPlan || 'complete').toLowerCase().trim();
+  if (key === 'test-experience' || key === 'test_experience') {
+    return PLAN_CATALOG.test_experience;
+  }
+  if (key === 'test-complete' || key === 'test_complete' || key === 'test') {
+    return PLAN_CATALOG.test_complete;
+  }
+  if (key === 'test-b2b' || key === 'test_b2b' || key === 'test-station') {
+    return PLAN_CATALOG.test_b2b;
+  }
   if (key === 'experience' || key === 'home-experience' || key === 'home_experience' || key === 'sol-revibe-home-experience') {
     return PLAN_CATALOG.experience;
   }
