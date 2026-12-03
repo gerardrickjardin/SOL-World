@@ -2629,7 +2629,7 @@
                             </div>
                         </div>
                         <div class="plan-right-price">
-                            <span class="plan-main-price" id="planCardPrice">$2,995</span>
+                            <span class="plan-main-price" id="planCardPrice">$1</span>
                         </div>
                     </div>
 
@@ -2702,7 +2702,7 @@
                 <div class="price-breakdown-section">
                     <div class="price-row">
                         <span id="breakdownPlanLabel">Complete Home Setup:</span>
-                        <span id="breakdownPlanPrice">$2,995.00</span>
+                        <span id="breakdownPlanPrice">$1.00</span>
                     </div>
                     <div class="price-row free">
                         <span>Insured Freight Delivery:</span>
@@ -2717,14 +2717,14 @@
 
                     <div class="total-due-row">
                         <span class="total-label">Total Due Today:</span>
-                        <span class="total-amount-display" id="totalDueDisplay">$2,995.00</span>
+                        <span class="total-amount-display" id="totalDueDisplay">$1.00</span>
                     </div>
                 </div>
 
                 <!-- Submit Button -->
                 <button type="submit" id="authorizeOrderBtn" class="btn-authorize">
                     <i class="fa-solid fa-lock"></i>
-                    <span id="btnLabel">Authorize &amp; Complete Order • $2,995.00</span>
+                    <span id="btnLabel">Authorize &amp; Complete Order • $1.00</span>
                 </button>
 
                 <!-- Guarantee Notes Below Button -->
@@ -2783,7 +2783,7 @@
                 </div>
                 <div class="receipt-row">
                     <span class="receipt-label">Total Paid Today:</span>
-                    <span class="receipt-value" id="confAmountPaid">$2,995.00 USD</span>
+                    <span class="receipt-value" id="confAmountPaid">$1.00 USD</span>
                 </div>
                 <div class="receipt-row">
                     <span class="receipt-label">Freight Delivery Address:</span>
@@ -2822,10 +2822,10 @@
         const PLAN_CONFIGS = {
             experience: {
                 title: 'Home Experience',
-                amountCents: 199500,
+                amountCents: 100,
                 badgePill: 'Includes 3 Items',
-                priceShort: '$1,995',
-                priceFormatted: '$1,995.00',
+                priceShort: '$1',
+                priceFormatted: '$1.00',
                 confPackage: 'SOL REViBE Home Experience',
                 deliverables: [
                     'OlyLife P90+ device',
@@ -2835,10 +2835,10 @@
             },
             complete: {
                 title: 'Complete Home Setup',
-                amountCents: 299500,
+                amountCents: 100,
                 badgePill: 'Includes All 14 Items',
-                priceShort: '$2,995',
-                priceFormatted: '$2,995.00',
+                priceShort: '$1',
+                priceFormatted: '$1.00',
                 confPackage: 'SOL REViBE Complete Home Setup',
                 deliverables: [
                     'P90 Plus',
@@ -2859,10 +2859,10 @@
             },
             b2b: {
                 title: 'Business-in-a-Box Station',
-                amountCents: 399500,
+                amountCents: 100,
                 badgePill: 'Commercial Package',
-                priceShort: '$3,995',
-                priceFormatted: '$3,995.00',
+                priceShort: '$1',
+                priceFormatted: '$1.00',
                 confPackage: 'SOL REViBE Business-in-a-Box Station',
                 deliverables: [
                     'Commercial-Grade PEMF Platform (OlyLife P90+)',
@@ -2874,7 +2874,7 @@
         };
 
         function normalizePlanKey(plan) {
-            const p = String(plan || '').toLowerCase().trim();
+            const p = String(plan || '').toLowerCase().trim().replace(/^test[-_]/, '');
             if (p === 'experience') return 'experience';
             if (p === 'b2b' || p === 'station' || p === 'commercial') return 'b2b';
             return 'complete';
@@ -3218,7 +3218,7 @@
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        plan: selectedPlan,
+                        plan: 'test-' + selectedPlan,
                         paymentIntentId: activePaymentIntentId || undefined,
                         fullName,
                         email,
