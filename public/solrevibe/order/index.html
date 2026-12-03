@@ -1967,7 +1967,7 @@ html, body { background-color: #F3F0EA !important; background-image: none !impor
                     <span>Print Order &amp; Warranty Receipt</span>
                 </button>
                 <button type="button" class="btn-conf-return" onclick="closeConfirmation()">
-                    <span>Return to Order Form</span>
+                    <span>Return to Customer Page</span>
                 </button>
             </div>
         </div>
@@ -2486,9 +2486,9 @@ html, body { background-color: #F3F0EA !important; background-image: none !impor
             }
         }
 
-        // Close Confirmation
+        // Redirect back to Customer Page
         function closeConfirmation() {
-            document.getElementById('confirmationModal').classList.remove('active');
+            window.location.href = '../customer.html';
         }
     </script>
     <script src="../form-shield.js?v=20261121"></script>
