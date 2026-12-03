@@ -24,6 +24,11 @@ function buildOrderCRMPayload(intent) {
       ? '$' + Math.round(intent.amount / 100).toLocaleString('en-US')
       : '');
 
+  const amountDollars =
+    typeof intent.amount === 'number'
+      ? Number((intent.amount / 100).toFixed(2))
+      : 0;
+
   const packageTag = String(meta.package_tag || '').trim();
   const tags = packageTag ? [packageTag, 'solrevibe-customer'] : ['solrevibe-customer'];
 
@@ -62,6 +67,7 @@ function buildOrderCRMPayload(intent) {
     payment_intent_id: intent.id,
     payment_status: intent.status,
     amount_cents: intent.amount,
+    amount_dollars: amountDollars,
     currency: String(intent.currency || 'usd').toUpperCase(),
     source: normalizedMetadata.source,
     package_name: normalizedMetadata.package_name,

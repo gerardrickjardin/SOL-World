@@ -25,11 +25,16 @@ module.exports = async function handler(req, res) {
       return res.status(400).json({ error: 'Invalid PaymentIntent identifier.' });
     }
 
-    const intent = await stripeRequest('GET', `/payment_intents/${paymentIntentId}`);
+    let intent = await stripeRequest('GET', `/payment_intents/${paymentIntentId}`);
 
     let crmSync = { forwarded: false, alreadySynced: false, reason: 'payment_not_succeeded' };
     if (intent.status === 'succeeded') {
       try {
+        // Give Option 1 (/api/stripe-webhook) a brief head start across cold containers so both paths don't race simultaneously
+        if (process.env.STRIPE_WEBHOOK_SECRET && !(intent.metadata && intent.metadata.vc_crm_synced)) {
+          await new Promise((resolve) => setTimeout(resolve, 2500));
+          intent = await stripeRequest('GET', `/payment_intents/${paymentIntentId}`);
+        }
         crmSync = await syncPaidOrderToVisionControl(intent);
       } catch (crmErr) {
         console.warn('[verify-payment-intent] CRM sync warning:', crmErr.message);
