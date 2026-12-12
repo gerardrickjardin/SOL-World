@@ -20,10 +20,14 @@ const GMI_HEADERS = [
   'Station Location',
   'Video Title',
   'Vimeo ID',
+  'Series',
   'Before GMI (1-10)',
   'After GMI (1-10)',
   'Points Shifted',
   'Outcome Summary',
+  'NPS Score (0-10)',
+  'NPS Bucket',
+  'Reflection Notes',
   'User Agent'
 ];
 
@@ -76,7 +80,7 @@ function doPost(e) {
     const submittedAt = String(data.submittedAt || new Date().toISOString());
     const sessionDate = formatSessionDate_(submittedAt);
 
-    if (String(data.formType || '') === 'shadow_index_assessment' || String(data.formType || '') === 'gmi_assessment') {
+    if (String(data.formType || '') === 'shadow_index_assessment' || String(data.formType || '') === 'gmi_assessment' || String(data.formType || '') === 'vip_gmi_reflection') {
       const sheet = getOrInitSheet_(ss, 'GMI Check-In', GMI_HEADERS);
       const before = Number(data.openingNumber);
       const after = Number(data.endingNumber);
@@ -87,10 +91,14 @@ function doPost(e) {
         String(data.stationLocation || ''),
         String(data.videoTitle || 'Rigging Future Echoes'),
         String(data.vimeoId || '1249260783'),
+        String(data.series || 'gyshido'),
         before,
         after,
         shift,
         String(data.encouragerTitle || ''),
+        data.npsScore !== undefined && data.npsScore !== null && data.npsScore !== '' ? Number(data.npsScore) : '',
+        String(data.npsBucket || ''),
+        String(data.experienceDescription || data.loopAppearance || ''),
         String(data.userAgent || '')
       ]);
       return ContentService

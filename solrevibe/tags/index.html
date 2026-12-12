@@ -1127,7 +1127,7 @@ footer b{font-style:normal;color:var(--text)}
 .modal.open{opacity:1;visibility:visible;pointer-events:auto}
 .m-box{
   position:relative;
-  width:min(1120px,100%);
+  width:min(1120px,100%,calc((100dvh - 104px) * 16 / 9));
   border-radius:22px;
   background:#F8F5EF;
   overflow:hidden;
@@ -1137,7 +1137,9 @@ footer b{font-style:normal;color:var(--text)}
 }
 .modal.open .m-box{transform:none}
 .player{position:relative;aspect-ratio:16/9;background:#000}
-.player iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.player iframe,.player video{position:absolute;inset:0;width:100%;height:100%;border:0}
+.player video{object-fit:contain;background:#000}
+.player video[hidden],.player iframe[hidden]{display:none !important}
 .m-info{padding:14px 20px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .m-info-main{min-width:200px;flex:1 1 auto}
 .m-info h2{font-size:1.12rem;font-weight:700;color:#2B2926}
@@ -1751,6 +1753,576 @@ footer b{font-style:normal;color:var(--text)}
   color:#4A443D;
   max-width:540px;
   margin:0 auto;
+}
+
+/* ===== VIP Floating Overlay Stage (<RatingDock />, <ReflectionTile />, Pre-Roll) ===== */
+.m-box.vip-active > .m-info .m-checkin-trigger { display: none !important; }
+.m-box.vip-active .close { z-index: 40; }
+.m-box.vip-active .exit-hint { z-index: 42; }
+.vip-stage{
+  --vip-surface:#18222C;
+  --vip-surface-muted:#1D2936;
+  --vip-border-dock:rgba(229,169,76,.74);
+  --vip-start:#E5A94C;
+  --vip-start-bg:rgba(229,169,76,.18);
+  --vip-start-glow:rgba(229,169,76,.46);
+  --vip-start-pill-fg:#18222C;
+  --vip-end:#4FD1E8;
+  --vip-end-bg:rgba(79,209,232,.18);
+  --vip-end-glow:rgba(79,209,232,.48);
+  --vip-end-btn-fg:#FFFFFF;
+  --vip-text:#FFFFFF;
+  --vip-muted:#CBD5E1;
+  --vip-btn-bg:rgba(255,255,255,.04);
+  --vip-btn-border:rgba(229,169,76,.44);
+  --vip-nps-border:rgba(203,213,225,.28);
+  --vip-nps-bg:rgba(255,255,255,.05);
+  --vip-cta-bg:linear-gradient(90deg,rgba(79,209,232,.32) 0%,rgba(229,169,76,.32) 100%);
+  --vip-cta-fg:#FFFFFF;
+  position:absolute;
+  inset:0;
+  z-index:20;
+  pointer-events:none;
+  background:transparent;
+  container-type:size;
+  font-family:"Inter",system-ui,-apple-system,sans-serif;
+}
+.vip-stage[hidden]{display:none !important}
+.vip-stage[data-series="mental_blockage"]{
+  --vip-surface:#F7F2E7;
+  --vip-surface-muted:#EFE7D8;
+  --vip-border-dock:#3A342D;
+  --vip-start:#B86B2B;
+  --vip-start-bg:rgba(184,107,43,.12);
+  --vip-start-glow:rgba(184,107,43,.24);
+  --vip-start-pill-fg:#FFFFFF;
+  --vip-end:#2F6B6E;
+  --vip-end-bg:rgba(47,107,110,.16);
+  --vip-end-glow:rgba(47,107,110,.30);
+  --vip-end-btn-fg:#FFFFFF;
+  --vip-text:#1F1C18;
+  --vip-muted:#4A433B;
+  --vip-btn-bg:rgba(31,28,24,.03);
+  --vip-btn-border:rgba(58,52,45,.34);
+  --vip-nps-border:rgba(58,52,45,.28);
+  --vip-nps-bg:rgba(31,28,24,.04);
+  --vip-cta-bg:#2F6B6E;
+  --vip-cta-fg:#FFFFFF;
+}
+
+/* Pre-Roll Choice Tile */
+.vip-preroll{
+  position:absolute;
+  inset:0;
+  z-index:24;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:clamp(12px,3cqh,28px) clamp(14px,3cqw,32px);
+  background:radial-gradient(circle at 50% 42%,rgba(22,20,17,.88) 0%,rgba(12,11,10,.96) 100%);
+  pointer-events:auto;
+}
+.vip-preroll[hidden]{display:none !important}
+.vip-preroll-card{
+  width:min(540px,92cqw);
+  padding:clamp(16px,3.6cqh,28px) clamp(16px,3cqw,28px);
+  border-radius:18px;
+  background:#FAF7F2;
+  border:1px solid #DFD7C8;
+  box-shadow:0 24px 60px rgba(0,0,0,.46);
+  color:#24211D;
+  text-align:center;
+}
+.vip-preroll-kicker{
+  font-size:clamp(10px,1.95cqh,13px);
+  font-weight:800;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:#7A7266;
+  margin-bottom:clamp(10px,2.4cqh,18px);
+}
+.vip-preroll-choices{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:clamp(8px,1.8cqh,12px);
+}
+.vip-choice-btn{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  width:100%;
+  padding:clamp(10px,2.4cqh,16px) clamp(14px,2.4cqw,20px);
+  border-radius:14px;
+  border:1.5px solid #D8CFC0;
+  background:#FFFFFF;
+  color:#24211D;
+  cursor:pointer;
+  transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease;
+}
+.vip-choice-btn.primary{
+  background:#23201C;
+  border-color:#23201C;
+  color:#FAF7F2;
+}
+.vip-choice-btn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(0,0,0,.14)}
+.vip-choice-btn:not(.primary):hover{border-color:#8F8577;background:#F5F0E6}
+.vip-choice-title{font-size:clamp(12px,2.45cqh,17px);font-weight:800;line-height:1.2}
+.vip-choice-sub{font-size:clamp(10px,1.8cqh,13px);opacity:.78;font-style:italic}
+
+/* Shared double-corner SVG frame inside Dock & Reflection Tile */
+.vip-hud-frame{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:1;
+}
+
+/* Component 1: Bottom-Docked <RatingDock /> (States 1 & 2 ONLY) */
+.vip-dock{
+  position:absolute;
+  left:5%;
+  right:5%;
+  bottom:3.5%;
+  z-index:22;
+  pointer-events:auto;
+  border-radius:clamp(10px,2.2cqh,18px);
+  background:var(--vip-surface);
+  box-shadow:0 16px 42px rgba(0,0,0,.55);
+  padding:clamp(9px,2.3cqh,16px) clamp(12px,2.2cqw,24px) clamp(8px,2cqh,14px);
+}
+.vip-dock[hidden]{display:none !important}
+.vip-dock-inner{position:relative;z-index:2}
+.vip-dock-scale{
+  display:grid;
+  grid-template-columns:repeat(10,minmax(0,1fr));
+  gap:clamp(4px,0.9cqw,11px);
+}
+.vip-rate-btn{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  height:clamp(28px,7.5cqh,54px);
+  border-radius:clamp(6px,1.3cqh,11px);
+  border:1.5px solid var(--vip-btn-border);
+  background:var(--vip-btn-bg);
+  color:var(--vip-text);
+  font-size:clamp(12px,3.2cqh,24px);
+  font-weight:800;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .14s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease;
+}
+.vip-rate-btn:hover{
+  transform:translateY(-1px);
+  border-color:var(--vip-end);
+}
+.vip-rate-btn:focus-visible{outline:2px solid var(--vip-end);outline-offset:2px}
+.vip-rate-btn.is-active-start{
+  border:2px solid var(--vip-start);
+  background:var(--vip-start-bg);
+  box-shadow:0 0 18px var(--vip-start-glow),inset 0 0 12px var(--vip-start-bg);
+}
+.vip-rate-btn.is-start-anchor{
+  border:2px dashed var(--vip-start);
+  background:var(--vip-start-bg);
+}
+.vip-rate-btn.is-active-end{
+  border:2px solid var(--vip-end);
+  background:var(--vip-end-bg);
+  box-shadow:0 0 20px var(--vip-end-glow),inset 0 0 14px var(--vip-end-bg);
+}
+.vip-stage[data-series="mental_blockage"] .vip-rate-btn.is-active-end{
+  background:var(--vip-end);
+  color:var(--vip-end-btn-fg);
+}
+.vip-start-pill{
+  position:absolute;
+  top:clamp(-11px,-1.75cqh,-7px);
+  left:50%;
+  transform:translateX(-50%);
+  padding:clamp(1px,0.22cqh,2px) clamp(5px,0.65cqw,8px);
+  border-radius:5px;
+  background:var(--vip-start);
+  color:var(--vip-start-pill-fg);
+  font-size:clamp(7.5px,1.35cqh,11px);
+  font-weight:900;
+  letter-spacing:.06em;
+  line-height:1.15;
+  white-space:nowrap;
+  box-shadow:0 2px 6px rgba(0,0,0,.35);
+}
+.vip-dock-footer{
+  display:grid;
+  grid-template-columns:1fr auto 1fr;
+  align-items:center;
+  gap:8px;
+  margin-top:clamp(6px,1.6cqh,12px);
+}
+.vip-dock-lbl{
+  font-size:clamp(9px,2.05cqh,15px);
+  font-weight:700;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:var(--vip-muted);
+  white-space:nowrap;
+}
+.vip-dock-lbl.left{justify-self:start}
+.vip-dock-lbl.right{justify-self:end}
+.vip-dock-lbl strong{color:var(--vip-start);font-weight:800}
+.vip-lock-btn{
+  justify-self:center;
+  padding:clamp(5px,1.15cqh,10px) clamp(14px,2.8cqw,32px);
+  border-radius:clamp(7px,1.4cqh,11px);
+  border:1.5px solid var(--vip-end);
+  background:var(--vip-end-bg);
+  color:var(--vip-text);
+  font-size:clamp(10px,2.25cqh,17px);
+  font-weight:800;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  cursor:pointer;
+  box-shadow:0 0 16px var(--vip-end-glow);
+  transition:transform .14s ease,opacity .16s ease,filter .16s ease;
+}
+.vip-stage[data-series="mental_blockage"] .vip-lock-btn:not(:disabled){
+  background:var(--vip-end);
+  color:var(--vip-end-btn-fg);
+}
+.vip-lock-btn:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}
+.vip-lock-btn:disabled{
+  opacity:.38;
+  cursor:not-allowed;
+  box-shadow:none;
+  transform:none;
+}
+
+/* Component 2: Bounded <ReflectionTile /> (State 3 — inner card ONLY) */
+.vip-reflection{
+  position:absolute;
+  top:17%;
+  left:4.5%;
+  right:4.5%;
+  bottom:6%;
+  z-index:22;
+  pointer-events:auto;
+  border-radius:clamp(12px,2.4cqh,20px);
+  background:var(--vip-surface);
+  box-shadow:0 22px 60px rgba(0,0,0,.58);
+  padding:clamp(8px,2.1cqh,16px) clamp(12px,2.6cqw,28px) clamp(14px,3.2cqh,22px);
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:clamp(3px,0.85cqh,8px);
+}
+.vip-reflection[hidden]{display:none !important}
+.vip-refl-title{
+  position:relative;
+  z-index:2;
+  margin:0;
+  text-align:center;
+  font-size:clamp(14px,3.9cqh,29px);
+  font-weight:800;
+  line-height:1.1;
+  letter-spacing:-.015em;
+  color:var(--vip-text);
+}
+.vip-compare{
+  position:relative;
+  z-index:2;
+  display:grid;
+  grid-template-columns:minmax(0,17.5cqw) minmax(0,31cqw) minmax(0,17.5cqw);
+  justify-content:center;
+  align-items:center;
+  gap:clamp(8px,1.8cqw,20px);
+}
+.vip-score-card{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:clamp(6px,1.6cqh,13px) clamp(8px,1.2cqw,16px);
+  border-radius:clamp(10px,2cqh,16px);
+  text-align:center;
+}
+.vip-score-card.start{
+  border:2px solid var(--vip-start);
+  background:var(--vip-start-bg);
+  box-shadow:0 0 22px var(--vip-start-glow),inset 0 0 14px var(--vip-start-bg);
+}
+.vip-score-card.end{
+  border:2px solid var(--vip-end);
+  background:var(--vip-end-bg);
+  box-shadow:0 0 22px var(--vip-end-glow),inset 0 0 14px var(--vip-end-bg);
+}
+.vip-score-lbl{
+  font-size:clamp(8px,1.65cqh,13px);
+  font-weight:800;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+  color:var(--vip-start);
+  line-height:1.15;
+}
+.vip-score-card.end .vip-score-lbl{color:var(--vip-end)}
+.vip-score-num{
+  font-size:clamp(20px,6.1cqh,46px);
+  font-weight:900;
+  line-height:1.02;
+  margin-top:clamp(1px,0.4cqh,4px);
+  color:var(--vip-start);
+}
+.vip-score-card.end .vip-score-num{color:var(--vip-end)}
+.vip-center-shift{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:clamp(4px,1cqh,8px);
+}
+.vip-shift-visual{
+  position:relative;
+  width:100%;
+  height:clamp(46px,12.2cqh,90px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.vip-shift-arrow{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+}
+.vip-shift-badge{
+  position:relative;
+  z-index:2;
+  width:clamp(44px,11.6cqh,86px);
+  height:clamp(44px,11.6cqh,86px);
+  border-radius:50%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  background:var(--vip-surface);
+  border:2.2px solid transparent;
+  background-image:linear-gradient(var(--vip-surface),var(--vip-surface)),linear-gradient(135deg,var(--vip-start) 0%,var(--vip-end) 100%);
+  background-origin:border-box;
+  background-clip:padding-box,border-box;
+  box-shadow:0 0 18px var(--vip-end-glow);
+  text-align:center;
+}
+.vip-shift-val{
+  font-size:clamp(12px,3.2cqh,24px);
+  font-weight:900;
+  line-height:1;
+  color:var(--vip-start);
+}
+.vip-shift-unit{
+  font-size:clamp(7px,1.45cqh,11px);
+  font-weight:800;
+  letter-spacing:.05em;
+  text-transform:uppercase;
+  color:var(--vip-muted);
+  margin-top:2px;
+  line-height:1.05;
+}
+.vip-step-track{
+  position:relative;
+  width:100%;
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  padding:0 2px;
+}
+.vip-step-track::before{
+  content:"";
+  position:absolute;
+  left:6px;
+  right:6px;
+  top:clamp(3px,0.75cqh,5px);
+  height:2px;
+  background:linear-gradient(90deg,var(--vip-start) 0%,var(--vip-end) 100%);
+  border-radius:99px;
+}
+.vip-step-node{
+  position:relative;
+  z-index:1;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:2px;
+}
+.vip-step-dot{
+  width:clamp(6px,1.4cqh,10px);
+  height:clamp(6px,1.4cqh,10px);
+  border-radius:50%;
+  background:var(--vip-start);
+  box-shadow:0 0 6px var(--vip-start-glow);
+}
+.vip-step-node.is-end .vip-step-dot{
+  background:var(--vip-end);
+  box-shadow:0 0 8px var(--vip-end-glow);
+}
+.vip-step-num{
+  font-size:clamp(7.5px,1.5cqh,11.5px);
+  font-weight:700;
+  color:var(--vip-muted);
+  line-height:1;
+}
+.vip-analysis{
+  position:relative;
+  z-index:2;
+  text-align:center;
+  line-height:1.28;
+}
+.vip-analysis-title{
+  font-size:clamp(10px,2.2cqh,16px);
+  font-weight:800;
+  color:var(--vip-text);
+}
+.vip-analysis-sub{
+  font-size:clamp(9px,1.9cqh,14px);
+  color:var(--vip-muted);
+}
+.vip-nps-block{
+  position:relative;
+  z-index:2;
+  width:min(760px,100%);
+  margin:0 auto;
+}
+.vip-field-lbl{
+  font-size:clamp(9px,1.85cqh,13.5px);
+  font-weight:600;
+  color:var(--vip-text);
+  margin-bottom:clamp(3px,0.75cqh,6px);
+}
+.vip-field-lbl span{color:var(--vip-muted);font-weight:500}
+.vip-nps-row{
+  display:grid;
+  grid-template-columns:repeat(11,minmax(0,1fr));
+  gap:clamp(4px,0.65cqw,8px);
+}
+.vip-nps-btn{
+  height:clamp(21px,4.6cqh,33px);
+  border-radius:clamp(5px,1cqh,8px);
+  border:1.5px solid var(--vip-nps-border);
+  background:var(--vip-nps-bg);
+  color:var(--vip-text);
+  font-size:clamp(9.5px,1.95cqh,14.5px);
+  font-weight:800;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  transition:border-color .15s ease,background .15s ease,box-shadow .15s ease;
+}
+.vip-nps-btn:hover{border-color:var(--vip-end)}
+.vip-nps-btn[aria-pressed="true"]{
+  border-color:var(--vip-end);
+  background:var(--vip-end);
+  color:#070B10;
+  box-shadow:0 0 14px var(--vip-end-glow);
+}
+.vip-stage[data-series="mental_blockage"] .vip-nps-btn[aria-pressed="true"]{
+  color:var(--vip-end-btn-fg);
+}
+.vip-nps-anchors{
+  display:flex;
+  justify-content:space-between;
+  font-size:clamp(7.5px,1.48cqh,11.5px);
+  color:var(--vip-muted);
+  margin-top:clamp(2px,0.4cqh,4px);
+}
+.vip-exp-block{
+  position:relative;
+  z-index:2;
+  width:min(760px,100%);
+  margin:0 auto;
+}
+.vip-textarea-wrap{
+  position:relative;
+}
+.vip-textarea{
+  width:100%;
+  height:clamp(50px,12.2cqh,88px);
+  padding:clamp(5px,1cqh,9px) clamp(9px,1.3cqw,13px) clamp(24px,4.8cqh,32px);
+  border-radius:clamp(7px,1.4cqh,11px);
+  border:1.5px solid var(--vip-nps-border);
+  background:var(--vip-surface-muted);
+  color:var(--vip-text);
+  font-family:inherit;
+  font-size:clamp(9.5px,1.88cqh,13.5px);
+  line-height:1.34;
+  resize:none;
+}
+.vip-textarea::placeholder{color:var(--vip-muted);opacity:.78}
+.vip-textarea:focus{outline:none;border-color:var(--vip-end)}
+.vip-mic-pill{
+  position:absolute;
+  left:clamp(6px,0.9cqw,10px);
+  bottom:clamp(4px,0.85cqh,7px);
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  padding:clamp(2px,0.45cqh,4px) clamp(8px,1cqw,12px);
+  border-radius:999px;
+  border:1px solid var(--vip-nps-border);
+  background:var(--vip-surface);
+  color:var(--vip-text);
+  font-size:clamp(8.5px,1.58cqh,11.5px);
+  font-weight:700;
+  cursor:pointer;
+  transition:border-color .15s ease,background .15s ease,box-shadow .15s ease;
+}
+.vip-mic-pill:hover{border-color:var(--vip-end)}
+.vip-mic-pill.listening{
+  border-color:var(--vip-end);
+  background:var(--vip-end-bg);
+  box-shadow:0 0 12px var(--vip-end-glow);
+  animation:vipMicPulse 1.4s ease-in-out infinite;
+}
+@keyframes vipMicPulse{
+  0%,100%{box-shadow:0 0 8px var(--vip-end-glow)}
+  50%{box-shadow:0 0 16px var(--vip-end-glow)}
+}
+.vip-finish-btn{
+  position:absolute;
+  left:50%;
+  bottom:0;
+  transform:translate(-50%,45%);
+  z-index:4;
+  padding:clamp(6px,1.35cqh,11px) clamp(18px,3.2cqw,32px);
+  border-radius:999px;
+  border:1.8px solid transparent;
+  background-image:linear-gradient(90deg,var(--vip-surface) 0%,var(--vip-surface) 100%),linear-gradient(90deg,var(--vip-end) 0%,var(--vip-start) 100%);
+  background-origin:border-box;
+  background-clip:padding-box,border-box;
+  color:var(--vip-text);
+  font-size:clamp(10px,2.15cqh,16px);
+  font-weight:800;
+  letter-spacing:.05em;
+  text-transform:uppercase;
+  white-space:nowrap;
+  cursor:pointer;
+  box-shadow:0 0 22px var(--vip-end-glow);
+  transition:transform .16s ease,filter .16s ease;
+}
+.vip-stage[data-series="gyshido"] .vip-finish-btn{
+  background-image:linear-gradient(90deg,rgba(25,52,62,.95) 0%,rgba(66,53,31,.95) 100%),linear-gradient(90deg,var(--vip-end) 0%,var(--vip-start) 100%);
+}
+.vip-stage[data-series="mental_blockage"] .vip-finish-btn{
+  background:var(--vip-end);
+  border-color:var(--vip-end);
+  color:var(--vip-end-btn-fg);
+}
+.vip-finish-btn:hover{filter:brightness(1.08);transform:translate(-50%,45%) scale(1.02)}
+
+@media (max-width:640px) and (orientation:portrait){
+  .m-box{width:100%}
+  .m-box.vip-reflection-open .player{aspect-ratio:auto;min-height:min(76dvh,500px)}
 }
 
 .exit-hint{position:absolute;top:64px;right:12px;z-index:4;width:max-content;max-width:min(300px,calc(100% - 24px));padding:13px 16px;border-radius:14px;background:#FBF9F5;color:#2B2926;border:1px solid #E6E1D7;box-shadow:0 12px 32px rgba(40,32,24,.28);font-size:.9rem;line-height:1.45;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .3s ease,transform .3s ease,visibility .3s ease}
@@ -2869,7 +3441,107 @@ html.is-tablet .modal .m-box.survey-mode {
   <div class="m-box" id="mBox">
     <button class="close" id="close" type="button" aria-label="Close video"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <div class="exit-hint" id="exitHint" role="status" aria-live="polite" aria-hidden="true"><strong>Finished watching?</strong>Click the &ldquo;<span class="x-chip" aria-hidden="true">&#10005;</span><span class="sr-only">X</span>&rdquo; button here to return and continue.</div>
-    <div class="player"><iframe id="player" title="Vimeo video player" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+    <div class="player" id="playerBox"><iframe id="player" title="Vimeo video player" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe><video id="vipVideoPlayer" playsinline preload="metadata" controls hidden></video>
+      <div class="vip-stage" id="vipStage" data-series="gyshido" hidden>
+        <!-- Pre-Roll Choice Tile (Before Playback Starts) -->
+        <div class="vip-preroll" id="vipPreroll" hidden>
+          <div class="vip-preroll-card" role="region" aria-label="Begin session">
+            <div class="vip-preroll-kicker">HOW WOULD YOU LIKE TO BEGIN?</div>
+            <div class="vip-preroll-choices">
+              <button type="button" class="vip-choice-btn primary" id="vipFullSessionBtn">
+                <span class="vip-choice-title">Full Session (Instructions + Experience)</span>
+                <span class="vip-choice-sub">Recommended for first-time users</span>
+              </button>
+              <button type="button" class="vip-choice-btn" id="vipExpOnlyBtn">
+                <span class="vip-choice-title">Experience Only</span>
+                <span class="vip-choice-sub">Skip the intro &amp; jump straight into the reset</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Component 1: Bottom-Docked <RatingDock /> (States 1 & 2 ONLY) -->
+        <div class="vip-dock" id="vipDock" role="region" aria-label="Rating Dock" hidden>
+          <svg class="vip-hud-frame" viewBox="0 0 1000 180" preserveAspectRatio="none" aria-hidden="true">
+            <rect x="4" y="4" width="992" height="172" rx="18" fill="none" stroke="var(--vip-border-dock)" stroke-width="1.6"/>
+            <path d="M26 9 H18 Q9 9 9 18 V32 M974 9 H982 Q991 9 991 18 V32 M26 171 H18 Q9 171 9 162 V148 M974 171 H982 Q991 171 991 162 V148" fill="none" stroke="var(--vip-border-dock)" stroke-width="2.2" stroke-linecap="round"/>
+          </svg>
+          <div class="vip-dock-inner">
+            <div class="vip-dock-scale" id="vipDockScale" role="radiogroup" aria-label="Score 1 to 10"></div>
+            <div class="vip-dock-footer">
+              <div class="vip-dock-lbl left" id="vipDockLeftLbl">STARTING SCORE</div>
+              <button type="button" class="vip-lock-btn" id="vipLockBtn" disabled>LOCK IT IN</button>
+              <div class="vip-dock-lbl right" id="vipDockRightLbl"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Component 2: Bounded <ReflectionTile /> (State 3 ONLY — leaves top ~16% header/logos visible) -->
+        <div class="vip-reflection" id="vipReflection" role="region" aria-label="Notice what shifted" hidden>
+          <svg class="vip-hud-frame" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="vipReflGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="var(--vip-start)"/>
+                <stop offset="100%" stop-color="var(--vip-end)"/>
+              </linearGradient>
+            </defs>
+            <rect x="4" y="4" width="992" height="492" rx="22" fill="none" stroke="url(#vipReflGrad)" stroke-width="1.8"/>
+            <path d="M30 10 H16 Q10 10 10 16 V44 M970 10 H984 Q990 10 990 16 V44 M30 490 H16 Q10 490 10 484 V456 M970 490 H984 Q990 490 990 484 V456" fill="none" stroke="url(#vipReflGrad)" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+          <h3 class="vip-refl-title">Notice what shifted.</h3>
+
+          <div class="vip-compare">
+            <div class="vip-score-card start">
+              <div class="vip-score-lbl">STARTING SCORE</div>
+              <div class="vip-score-num" id="vipReflStartVal">&mdash;</div>
+            </div>
+            <div class="vip-center-shift">
+              <div class="vip-shift-visual">
+                <svg class="vip-shift-arrow" viewBox="0 0 320 96" preserveAspectRatio="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="vipArrowGrad" x1="0%" y1="50%" x2="100%" y2="50%">
+                      <stop offset="0%" stop-color="var(--vip-start)" stop-opacity=".18"/>
+                      <stop offset="55%" stop-color="var(--vip-start)" stop-opacity=".85"/>
+                      <stop offset="100%" stop-color="var(--vip-end)" stop-opacity="1"/>
+                    </linearGradient>
+                  </defs>
+                  <path d="M18 58 Q152 16 266 50 L264 38 L296 56 L258 68 L263 57 Q152 28 18 58 Z" fill="url(#vipArrowGrad)"/>
+                </svg>
+                <div class="vip-shift-badge" id="vipShiftBadge">
+                  <span class="vip-shift-val" id="vipShiftVal">0</span>
+                  <span class="vip-shift-unit" id="vipShiftUnit">PT SHIFT</span>
+                </div>
+              </div>
+              <div class="vip-step-track" id="vipStepTrack" aria-label="Score trajectory"></div>
+            </div>
+            <div class="vip-score-card end">
+              <div class="vip-score-lbl">ENDING SCORE</div>
+              <div class="vip-score-num" id="vipReflEndVal">&mdash;</div>
+            </div>
+          </div>
+
+          <div class="vip-analysis">
+            <div class="vip-analysis-title" id="vipAnalysisTitle"></div>
+            <div class="vip-analysis-sub" id="vipAnalysisSub"></div>
+          </div>
+
+          <div class="vip-nps-block">
+            <div class="vip-field-lbl" id="vipNpsLbl">How likely are you to recommend the REViBE Station to a friend or family member? <span>(Optional)</span></div>
+            <div class="vip-nps-row" id="vipNpsRow" role="group" aria-labelledby="vipNpsLbl"></div>
+            <div class="vip-nps-anchors"><span>Not likely</span><span>Extremely likely</span></div>
+          </div>
+
+          <div class="vip-exp-block">
+            <div class="vip-field-lbl"><label for="vipReflText">Describe your experience <span>(Optional)</span></label></div>
+            <div class="vip-textarea-wrap">
+              <textarea id="vipReflText" class="vip-textarea" rows="3" placeholder="Tap Talk to Text to share: How was it? What did you enjoy most? What could be improved?"></textarea>
+              <button type="button" class="vip-mic-pill" id="vipMicBtn"><span aria-hidden="true">🎤</span><span id="vipMicLbl">Talk to Text</span></button>
+            </div>
+          </div>
+
+          <button type="button" class="vip-finish-btn" id="vipFinishBtn">FINISH &amp; RETURN TO SESSION</button>
+        </div>
+      </div>
       <div class="resume-overlay" id="resumeOverlay" aria-hidden="true">
         <button type="button" class="resume-btn" id="resumeBtn"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg><span id="resumeBtnLabel">Continue</span></button>
         <span class="resume-note" id="resumeNote" aria-live="polite"></span>
@@ -3352,8 +4024,18 @@ html.is-tablet .modal .m-box.survey-mode {
       days: 1,
       views: 0,
       featured: false,
-      endSurvey: "shadow-index", // Uses interactive two-stage Shadow Index assessment cue points
-      tags: ["tag", "tags", "teen", "rigging future echoes", "law of action", "theo wilson", "jason mcbride"],
+      endSurvey: "vip-gmi", // Interactive Pre-Roll + <RatingDock /> + <ReflectionTile />
+      vipPlayer: {
+        series: "gyshido", // Supported presets: "gyshido" | "mental_blockage"
+        mp4Url: "", // Set the new MP4 URL here when uploaded (switches seamlessly from old Vimeo embed to native <video>)
+        INTRO_START_TIME: 0,
+        EXPERIENCE_JUMP_TIME: 345,     // Skip intro instructions (update timestamp when new MP4 is uploaded)
+        OPENING_CHECKIN_TIME: 357,     // State 1 pause timestamp (currently 5:57 on old video)
+        ENDING_CHECKIN_TIME: 620,      // State 2 pause timestamp (currently 10:20 on old video)
+        REFLECTION_CHECKIN_TIME: null, // Timestamp of baked-in clean Reflection Plate (e.g. 625 on new MP4)
+        OUTRO_RESUME_TIME: 621         // Timestamp where closing sign-off plays
+      },
+      tags: ["tag", "tags", "teen", "rigging future echoes", "law of action", "theo wilson", "jason mcbride", "gyshido"],
       thumb: "../assets/Thumbnail%20with%20no%20words.jpg",
       description: "In Your Favor — featuring Theo Wilson & Jason McBride (Law of Action Series)."
     },
@@ -4944,9 +5626,10 @@ html.is-tablet .modal .m-box.survey-mode {
     return player;
   }
 
-  function buildVimeoEmbedUrl(vimeoId){
+  function buildVimeoEmbedUrl(vimeoId, opts){
     playerSeq += 1;
-    return `https://player.vimeo.com/video/${vimeoId}?autoplay=1&playsinline=1&title=0&byline=0&portrait=0&dnt=1&pip=0&api=1&player_id=sol-player-${playerSeq}#t=0s`;
+    const auto = opts && opts.autoplay === false ? 0 : 1;
+    return `https://player.vimeo.com/video/${vimeoId}?autoplay=${auto}&playsinline=1&title=0&byline=0&portrait=0&dnt=1&pip=0&api=1&player_id=sol-player-${playerSeq}#t=0s`;
   }
 
   function vimeoCmd(method, value){
@@ -4963,6 +5646,509 @@ html.is-tablet .modal .m-box.survey-mode {
     } catch(_) {}
   }
 
+  // =========================================================================
+  // VIP Single-MP4 & Hybrid Overlay Controller (GYSHiDO & Mental Blockage)
+  // =========================================================================
+  const VIP_SERIES_THEMES = {
+    gyshido: { series: "gyshido", direction: "increasing_signal", targetLabel: "Full Speed" },
+    mental_blockage: { series: "mental_blockage", direction: "decreasing_noise", targetLabel: "Clear & Flowing" }
+  };
+
+  function computeVipShiftAnalysis(seriesKey, startingScore, endingScore){
+    const start = Number(startingScore);
+    const end = Number(endingScore);
+    const theme = VIP_SERIES_THEMES[seriesKey] || VIP_SERIES_THEMES.gyshido;
+    const steps = [];
+    if (Number.isFinite(start) && Number.isFinite(end)) {
+      const dir = start <= end ? 1 : -1;
+      for (let n = start; dir > 0 ? n <= end : n >= end; n += dir) steps.push(n);
+    }
+    if (theme.direction === "decreasing_noise") {
+      const noiseDrop = start - end;
+      const deltaVal = noiseDrop > 0 ? String(noiseDrop) : (noiseDrop === 0 ? "0" : `+${Math.abs(noiseDrop)}`);
+      const deltaUnit = noiseDrop > 0 ? "PT DROP" : "PT SHIFT";
+      let title, sub;
+      if (noiseDrop >= 3) {
+        title = "That\u2019s a major shift.";
+        sub = `You dropped ${noiseDrop} points closer to Clear & Flowing.`;
+      } else if (noiseDrop === 1 || noiseDrop === 2) {
+        title = "Solid release.";
+        sub = `You dropped ${noiseDrop} ${noiseDrop === 1 ? "point" : "points"} closer to Clear & Flowing.`;
+      } else if (noiseDrop === 0) {
+        title = "Steady baseline.";
+        sub = `You held steady at ${end}. Noticing where you are right now is part of the practice.`;
+      } else {
+        title = "Honest check-in.";
+        sub = "Slowing down often brings underlying tension into clearer focus. Thank you for tuning in honestly.";
+      }
+      return { series: theme.series, direction: theme.direction, delta: noiseDrop, deltaVal, deltaUnit, title, sub, steps };
+    }
+    const delta = end - start;
+    const deltaVal = delta > 0 ? `+${delta}` : String(delta);
+    const deltaUnit = "PT SHIFT";
+    let title, sub;
+    if (delta >= 3) {
+      title = "That\u2019s a major shift.";
+      sub = `You moved ${delta} points closer to Full Speed.`;
+    } else if (delta === 1 || delta === 2) {
+      title = "Solid forward movement.";
+      sub = `You moved ${delta} ${delta === 1 ? "point" : "points"} closer to Full Speed.`;
+    } else if (delta === 0) {
+      title = "Steady baseline.";
+      sub = `You held steady at ${end}. Noticing where you are right now is part of the practice.`;
+    } else {
+      title = "Honest check-in.";
+      sub = "Slowing down often brings hidden friction into clearer focus. Thank you for tuning in honestly.";
+    }
+    return { series: theme.series, direction: theme.direction, delta, deltaVal, deltaUnit, title, sub, steps };
+  }
+
+  const vipVideoEl = $("vipVideoPlayer"),
+        vipStage = $("vipStage"),
+        vipPreroll = $("vipPreroll"),
+        vipFullSessionBtn = $("vipFullSessionBtn"),
+        vipExpOnlyBtn = $("vipExpOnlyBtn"),
+        vipDock = $("vipDock"),
+        vipDockScale = $("vipDockScale"),
+        vipDockLeftLbl = $("vipDockLeftLbl"),
+        vipDockRightLbl = $("vipDockRightLbl"),
+        vipLockBtn = $("vipLockBtn"),
+        vipReflection = $("vipReflection"),
+        vipReflStartVal = $("vipReflStartVal"),
+        vipReflEndVal = $("vipReflEndVal"),
+        vipShiftVal = $("vipShiftVal"),
+        vipShiftUnit = $("vipShiftUnit"),
+        vipStepTrack = $("vipStepTrack"),
+        vipAnalysisTitle = $("vipAnalysisTitle"),
+        vipAnalysisSub = $("vipAnalysisSub"),
+        vipNpsRow = $("vipNpsRow"),
+        vipReflText = $("vipReflText"),
+        vipMicBtn = $("vipMicBtn"),
+        vipMicLbl = $("vipMicLbl"),
+        vipFinishBtn = $("vipFinishBtn");
+
+  const vipState = {
+    cfg: null,
+    mode: "idle", // "preroll" | "playing" | "starting" | "ending" | "reflection" | "outro" | "done"
+    useMp4: false,
+    blockingPlayback: false,
+    preTriggered: false,
+    endTriggered: false,
+    resumedOutro: false,
+    startingScore: null,
+    draftScore: null,
+    endingScore: null,
+    npsScore: null,
+    micRec: null,
+    isListening: false,
+    endedAtReflection: false
+  };
+
+  function isVipVideo(v){ return !!(v && v.vipPlayer); }
+
+  function vipMediaPlay(){
+    if (vipState.useMp4 && vipVideoEl) { vipVideoEl.play().catch(() => {}); return; }
+    vimeoCmd("play");
+  }
+  function vipMediaPause(){
+    if (vipState.useMp4 && vipVideoEl) { vipVideoEl.pause(); return; }
+    vimeoCmd("pause");
+  }
+  function vipMediaSeek(sec){
+    if (typeof sec !== "number" || !Number.isFinite(sec)) return;
+    if (vipState.useMp4 && vipVideoEl) { vipVideoEl.currentTime = sec; return; }
+    vimeoCmd("setCurrentTime", sec);
+  }
+
+  function renderVipDockButtons(){
+    let html = "";
+    for (let n = 1; n <= 10; n++) {
+      html += `<button type="button" class="vip-rate-btn" role="radio" aria-checked="false" data-vip-val="${n}"><span>${n}</span></button>`;
+    }
+    vipDockScale.innerHTML = html;
+    let npsHtml = "";
+    for (let n = 0; n <= 10; n++) {
+      npsHtml += `<button type="button" class="vip-nps-btn" aria-pressed="false" data-vip-nps="${n}">${n}</button>`;
+    }
+    vipNpsRow.innerHTML = npsHtml;
+  }
+  renderVipDockButtons();
+
+  function updateVipDockUi(){
+    const isEnd = vipState.mode === "ending";
+    const startVal = vipState.startingScore;
+    const selected = vipState.draftScore;
+    vipDockScale.querySelectorAll(".vip-rate-btn").forEach(btn => {
+      const val = +btn.dataset.vipVal;
+      const isStartAnchor = isEnd && startVal !== null && val === startVal;
+      const isSelected = selected !== null && val === selected;
+      btn.classList.toggle("is-active-start", !isEnd && isSelected);
+      btn.classList.toggle("is-start-anchor", isStartAnchor && !isSelected);
+      btn.classList.toggle("is-active-end", isEnd && isSelected);
+      btn.setAttribute("aria-checked", isSelected ? "true" : "false");
+      const oldPill = btn.querySelector(".vip-start-pill");
+      if (isStartAnchor && !oldPill) {
+        const pill = document.createElement("span");
+        pill.className = "vip-start-pill";
+        pill.textContent = "START";
+        btn.appendChild(pill);
+      } else if (!isStartAnchor && oldPill) {
+        oldPill.remove();
+      }
+    });
+    if (isEnd) {
+      vipDockLeftLbl.innerHTML = startVal !== null ? `STARTED AT: <strong>${startVal}</strong>` : "STARTED AT: <strong>—</strong>";
+      vipDockRightLbl.textContent = "ENDING SCORE";
+    } else {
+      vipDockLeftLbl.textContent = "STARTING SCORE";
+      vipDockRightLbl.textContent = "";
+    }
+    vipLockBtn.disabled = selected === null;
+  }
+
+  function updateVipNpsUi(){
+    vipNpsRow.querySelectorAll(".vip-nps-btn").forEach(btn => {
+      const val = +btn.dataset.vipNps;
+      btn.setAttribute("aria-pressed", vipState.npsScore === val ? "true" : "false");
+    });
+  }
+
+  function stopVipMic(){
+    vipState.isListening = false;
+    if (vipMicBtn) vipMicBtn.classList.remove("listening");
+    if (vipMicLbl) vipMicLbl.textContent = "Talk to Text";
+    if (vipState.micRec) {
+      const rec = vipState.micRec;
+      vipState.micRec = null;
+      try { rec.onend = null; rec.onerror = null; rec.stop(); } catch (_) {}
+    }
+  }
+
+  function toggleVipMic(){
+    if (vipState.isListening) { stopVipMic(); return; }
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRec) {
+      vipReflText.focus();
+      return;
+    }
+    const baseText = vipReflText.value.trim();
+    const rec = new SpeechRec();
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.lang = "en-US";
+    vipState.micRec = rec;
+    vipState.isListening = true;
+    vipMicBtn.classList.add("listening");
+    vipMicLbl.textContent = "Listening... Tap to stop";
+    rec.onresult = ev => {
+      let finals = "", interims = "";
+      for (let i = 0; i < ev.results.length; i++) {
+        const seg = ev.results[i][0].transcript;
+        if (ev.results[i].isFinal) finals += seg + " ";
+        else interims += seg;
+      }
+      const spoken = (finals + interims).trim();
+      vipReflText.value = [baseText, spoken].filter(Boolean).join(" ");
+    };
+    rec.onerror = () => {
+      stopVipMic();
+      vipReflText.focus();
+    };
+    rec.onend = () => {
+      if (vipState.isListening) stopVipMic();
+    };
+    try { rec.start(); } catch (_) { stopVipMic(); vipReflText.focus(); }
+  }
+
+  function hideAllVipLayers(){
+    vipPreroll.hidden = true;
+    vipDock.hidden = true;
+    vipReflection.hidden = true;
+    mBox.classList.remove("vip-reflection-open");
+  }
+
+  function showVipPreroll(v){
+    const cfg = v && v.vipPlayer ? v.vipPlayer : null;
+    if (!cfg) return;
+    vipState.cfg = cfg;
+    vipState.mode = "preroll";
+    vipState.blockingPlayback = true;
+    vipStage.dataset.series = cfg.series || "gyshido";
+    mBox.classList.add("vip-active");
+    hideAllVipLayers();
+    vipStage.hidden = false;
+    vipPreroll.hidden = false;
+  }
+
+  function openVipDock(mode, cuePoint){
+    if (mode === "starting" && vipState.preTriggered) return;
+    if (mode === "ending" && vipState.endTriggered) return;
+    if (mode === "starting") vipState.preTriggered = true;
+    if (mode === "ending") vipState.endTriggered = true;
+    vipMediaPause();
+    if (typeof cuePoint === "number") {
+      vipMediaSeek(cuePoint);
+      pauser.last = cuePoint;
+      pauser.holdAt = cuePoint;
+    }
+    vipState.mode = mode;
+    vipState.blockingPlayback = true;
+    vipState.draftScore = null;
+    hideResume();
+    hideSeqOverlay();
+    hideFacOverlay();
+    hideExitHint();
+    hideAllVipLayers();
+    vipStage.hidden = false;
+    vipDock.hidden = false;
+    updateVipDockUi();
+    const firstBtn = vipDockScale.querySelector(".vip-rate-btn");
+    if (firstBtn) setTimeout(() => { if (!vipDock.hidden) firstBtn.focus({ preventScroll: true }); }, 60);
+  }
+
+  function openVipReflection(triggeredAtEnd){
+    const cfg = vipState.cfg || {};
+    vipState.mode = "reflection";
+    vipState.blockingPlayback = true;
+    vipState.endedAtReflection = Boolean(triggeredAtEnd);
+    if (typeof cfg.REFLECTION_CHECKIN_TIME === "number") {
+      vipMediaSeek(cfg.REFLECTION_CHECKIN_TIME);
+      pauser.last = cfg.REFLECTION_CHECKIN_TIME;
+    }
+    vipMediaPause();
+
+    const startVal = vipState.startingScore !== null ? vipState.startingScore : vipState.endingScore;
+    const endVal = vipState.endingScore !== null ? vipState.endingScore : startVal;
+    const analysis = computeVipShiftAnalysis(cfg.series || "gyshido", startVal, endVal);
+
+    vipReflStartVal.textContent = String(startVal);
+    vipReflEndVal.textContent = String(endVal);
+    vipShiftVal.textContent = analysis.deltaVal;
+    vipShiftUnit.textContent = analysis.deltaUnit;
+    vipAnalysisTitle.textContent = analysis.title;
+    vipAnalysisSub.textContent = analysis.sub;
+    vipStepTrack.innerHTML = analysis.steps.map((num, idx) => {
+      const isLast = idx === analysis.steps.length - 1;
+      return `<div class="vip-step-node${isLast ? " is-end" : ""}"><span class="vip-step-dot" aria-hidden="true"></span><span class="vip-step-num">${num}</span></div>`;
+    }).join("");
+    updateVipNpsUi();
+
+    hideAllVipLayers();
+    mBox.classList.add("vip-reflection-open");
+    vipStage.hidden = false;
+    vipReflection.hidden = false;
+    setTimeout(() => { if (!vipReflection.hidden) vipFinishBtn.focus({ preventScroll: true }); }, 60);
+  }
+
+  function persistVipSession(stage, dispatchRemote){
+    if (!activeVideo) return;
+    const cfg = vipState.cfg || {};
+    const startVal = vipState.startingScore;
+    const endVal = vipState.endingScore;
+    const nps = vipState.npsScore;
+    const npsBucket = nps === null ? "" : (nps <= 6 ? "detractor" : nps <= 8 ? "passive" : "promoter");
+    const reflectionText = (vipReflText && vipReflText.value ? vipReflText.value : "").trim();
+    const analysis = (startVal !== null && endVal !== null)
+      ? computeVipShiftAnalysis(cfg.series || "gyshido", startVal, endVal)
+      : null;
+
+    const record = {
+      submittedAt: new Date().toISOString(),
+      stage,
+      series: cfg.series || "gyshido",
+      polarity: analysis ? analysis.direction : (VIP_SERIES_THEMES[cfg.series] || VIP_SERIES_THEMES.gyshido).direction,
+      videoId: activeVideo.id,
+      vimeoId: activeVideo.vimeoId || "",
+      videoTitle: activeVideo.title,
+      startingScore: startVal,
+      endingScore: endVal,
+      shiftDelta: analysis ? analysis.delta : null,
+      npsScore: nps,
+      npsBucket,
+      reflectionText
+    };
+
+    try {
+      sessionStorage.setItem(`solrevibe_vip_session_v1_${activeVideo.id}`, JSON.stringify(record));
+      const history = JSON.parse(localStorage.getItem("solrevibe_shadow_assessments_v1") || "[]");
+      if (stage === "final") {
+        history.unshift(record);
+        localStorage.setItem("solrevibe_shadow_assessments_v1", JSON.stringify(history.slice(0, 30)));
+      }
+    } catch (_) {}
+
+    if (dispatchRemote && SHADOW_INDEX_CONFIG.apiEndpoint && startVal !== null) {
+      const bodyPayload = {
+        formType: "vip_gmi_reflection",
+        stage,
+        series: record.series,
+        polarity: record.polarity,
+        submittedAt: record.submittedAt,
+        videoId: activeVideo.id,
+        vimeoId: activeVideo.vimeoId || "",
+        videoTitle: activeVideo.title,
+        stationLocation: readSavedStationLocation(),
+        openingNumber: startVal,
+        endingNumber: endVal,
+        scaleMax: 10,
+        pointDrop: endVal !== null ? (startVal - endVal) : 0,
+        pointShift: analysis ? analysis.delta : 0,
+        distance: endVal !== null ? Math.abs(endVal - startVal) : 0,
+        encouragerTitle: analysis ? `${analysis.deltaVal} ${analysis.deltaUnit} — ${analysis.title}` : "",
+        npsScore: nps,
+        npsBucket,
+        experienceDescription: reflectionText,
+        reflectionText
+      };
+      Promise.resolve(
+        window.SOLFormShield ? window.SOLFormShield.getSecurityPayload(tlcForm, "vip_gmi_reflection") : null
+      ).then(sec => {
+        if (sec) bodyPayload._security = sec;
+        return fetch(SHADOW_INDEX_CONFIG.apiEndpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(bodyPayload)
+        });
+      }).catch(() => {});
+    }
+  }
+
+  function resetVipState(v){
+    stopVipMic();
+    vipState.cfg = isVipVideo(v) ? v.vipPlayer : null;
+    vipState.useMp4 = !!(vipState.cfg && vipState.cfg.mp4Url);
+    vipState.mode = "idle";
+    vipState.blockingPlayback = false;
+    vipState.preTriggered = false;
+    vipState.endTriggered = false;
+    vipState.resumedOutro = false;
+    vipState.startingScore = null;
+    vipState.draftScore = null;
+    vipState.endingScore = null;
+    vipState.npsScore = null;
+    vipState.endedAtReflection = false;
+    if (vipReflText) vipReflText.value = "";
+    updateVipNpsUi();
+    hideAllVipLayers();
+    if (vipStage) vipStage.hidden = !vipState.cfg;
+    mBox.classList.toggle("vip-active", !!vipState.cfg);
+    if (vipVideoEl) {
+      vipVideoEl.pause();
+      if (!vipState.useMp4) {
+        vipVideoEl.hidden = true;
+        vipVideoEl.removeAttribute("src");
+        try { vipVideoEl.load(); } catch (_) {}
+      }
+    }
+    if (vipState.cfg) {
+      showVipPreroll(v);
+    }
+  }
+
+  vipFullSessionBtn.addEventListener("click", () => {
+    if (!vipState.cfg) return;
+    const startSec = typeof vipState.cfg.INTRO_START_TIME === "number" ? vipState.cfg.INTRO_START_TIME : 0;
+    vipPreroll.hidden = true;
+    vipState.mode = "playing";
+    vipState.blockingPlayback = false;
+    pauser.last = startSec;
+    vipMediaSeek(startSec);
+    vipMediaPlay();
+  });
+
+  vipExpOnlyBtn.addEventListener("click", () => {
+    if (!vipState.cfg) return;
+    const jumpSec = typeof vipState.cfg.EXPERIENCE_JUMP_TIME === "number" ? vipState.cfg.EXPERIENCE_JUMP_TIME : 0;
+    vipPreroll.hidden = true;
+    vipState.mode = "playing";
+    vipState.blockingPlayback = false;
+    pauser.last = jumpSec;
+    vipMediaSeek(jumpSec);
+    vipMediaPlay();
+  });
+
+  vipDockScale.addEventListener("click", e => {
+    const btn = e.target.closest(".vip-rate-btn");
+    if (!btn) return;
+    vipState.draftScore = +btn.dataset.vipVal;
+    updateVipDockUi();
+  });
+
+  vipDockScale.addEventListener("keydown", e => {
+    const btn = e.target.closest(".vip-rate-btn");
+    if (!btn) return;
+    let v = +btn.dataset.vipVal;
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") v = Math.min(10, v + 1);
+    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") v = Math.max(1, v - 1);
+    else return;
+    e.preventDefault();
+    const next = vipDockScale.querySelector(`[data-vip-val="${v}"]`);
+    if (next) { next.focus(); next.click(); }
+  });
+
+  vipLockBtn.addEventListener("click", () => {
+    if (vipState.draftScore === null) return;
+    if (vipState.mode === "starting") {
+      vipState.startingScore = vipState.draftScore;
+      vipState.draftScore = null;
+      persistVipSession("opening", true);
+      vipDock.hidden = true;
+      vipState.mode = "playing";
+      vipState.blockingPlayback = false;
+      vipMediaPlay();
+      $("close").focus({ preventScroll: true });
+      return;
+    }
+    if (vipState.mode === "ending") {
+      vipState.endingScore = vipState.draftScore;
+      vipState.draftScore = null;
+      persistVipSession("ending", false);
+      openVipReflection(vipState.endedAtReflection);
+    }
+  });
+
+  vipNpsRow.addEventListener("click", e => {
+    const btn = e.target.closest(".vip-nps-btn");
+    if (!btn) return;
+    const val = +btn.dataset.vipNps;
+    vipState.npsScore = vipState.npsScore === val ? null : val;
+    updateVipNpsUi();
+  });
+
+  vipMicBtn.addEventListener("click", toggleVipMic);
+
+  vipFinishBtn.addEventListener("click", () => {
+    stopVipMic();
+    persistVipSession("final", true);
+    hideAllVipLayers();
+    vipStage.hidden = true;
+    vipState.mode = "outro";
+    vipState.blockingPlayback = false;
+    vipState.resumedOutro = true;
+    if (vipState.endedAtReflection) {
+      closeModal({ returnHome: true });
+      return;
+    }
+    const cfg = vipState.cfg || {};
+    if (typeof cfg.OUTRO_RESUME_TIME === "number") {
+      pauser.last = cfg.OUTRO_RESUME_TIME;
+      vipMediaSeek(cfg.OUTRO_RESUME_TIME);
+    }
+    vipMediaPlay();
+    $("close").focus({ preventScroll: true });
+  });
+
+  if (vipVideoEl) {
+    vipVideoEl.addEventListener("play", () => { if (vipState.useMp4) processVimeoEvent("play", null); });
+    vipVideoEl.addEventListener("ended", () => { if (vipState.useMp4) processVimeoEvent("ended", null); });
+    vipVideoEl.addEventListener("seeked", () => {
+      if (vipState.useMp4) processVimeoEvent("seeked", { seconds: vipVideoEl.currentTime, duration: vipVideoEl.duration || 0 });
+    });
+    vipVideoEl.addEventListener("timeupdate", () => {
+      if (vipState.useMp4) processVimeoEvent("timeupdate", { seconds: vipVideoEl.currentTime, duration: vipVideoEl.duration || 0 });
+    });
+  }
+
   function showResume(idx){
     pauser.atEnd = false;
     resumeOverlay.classList.remove("end-cover");
@@ -4973,6 +6159,23 @@ html.is-tablet .modal .m-box.survey-mode {
     resumeBtn.focus({ preventScroll: true });
   }
 
+  function loadMediaForVideo(v){
+    armPauses(v);
+    if (vipState.useMp4 && vipVideoEl && v && v.vipPlayer && v.vipPlayer.mp4Url) {
+      player.hidden = true;
+      player.removeAttribute("src");
+      vipVideoEl.hidden = false;
+      vipVideoEl.src = v.vipPlayer.mp4Url;
+      vipVideoEl.load();
+      return;
+    }
+    if (vipVideoEl) vipVideoEl.hidden = true;
+    player.hidden = false;
+    player.src = buildVimeoEmbedUrl(v.vimeoId, { autoplay: !isVipVideo(v) });
+    bindVimeoSdk();
+    vimeoBindTimers = [setTimeout(listenVimeo, 500), setTimeout(listenVimeo, 1400), setTimeout(listenVimeo, 3000)];
+  }
+
   function showEndReplay(){
     pauser.atEnd = true;
     resumeOverlay.classList.add("end-cover");
@@ -4980,8 +6183,8 @@ html.is-tablet .modal .m-box.survey-mode {
     resumeNote.textContent = "Session Complete";
     resumeFacBtn.hidden = true;
     resumeOverlay.classList.add("show"); resumeOverlay.setAttribute("aria-hidden", "false");
-    vimeoCmd("setCurrentTime", 0);
-    vimeoCmd("pause");
+    vipMediaSeek(0);
+    vipMediaPause();
   }
 
   function hideResume(){
@@ -5052,10 +6255,10 @@ html.is-tablet .modal .m-box.survey-mode {
     $("m-title").textContent = nextVideo.title;
     $("m-desc").textContent = `${nextVideo.category} · ${nextVideo.duration} · ${fmtViews(nextVideo.views)}`;
     mCheckinTrigger.classList.toggle("visible", nextVideo.endSurvey === "thought-loop");
-    mFacilitatorBtn.classList.toggle("visible", !!nextVideo.nextVideoId || nextVideo.endSurvey === "thought-loop" || nextVideo.endSurvey === "shadow-index");
+    mFacilitatorBtn.classList.toggle("visible", !!nextVideo.nextVideoId || nextVideo.endSurvey === "thought-loop" || nextVideo.endSurvey === "shadow-index" || isVipVideo(nextVideo));
 
     // Re-arm pauser WITHOUT tearing down SDK when using seamless loadVideo on the live player
-    if (!fromUserGesture && vimeoSdk && pauser.sdkReady && typeof vimeoSdk.loadVideo === "function") {
+    if (!fromUserGesture && !isVipVideo(nextVideo) && vimeoSdk && pauser.sdkReady && typeof vimeoSdk.loadVideo === "function") {
       const targetSdk = vimeoSdk;
       const targetVidId = nextVideo.id;
       pauser.active = true;
@@ -5068,6 +6271,7 @@ html.is-tablet .modal .m-box.survey-mode {
       pauser.endHandled = false;
       pauser.atEnd = false;
       resetShadowState(nextVideo, false);
+      resetVipState(nextVideo);
       vimeoSdk.loadVideo(Number(nextVideo.vimeoId)).then(() => {
         if (!pauser.active || vimeoSdk !== targetSdk || !activeVideo || activeVideo.id !== targetVidId) return;
         return targetSdk.play();
@@ -5079,19 +6283,16 @@ html.is-tablet .modal .m-box.survey-mode {
       return;
     }
 
-    armPauses(nextVideo);
-    player.src = buildVimeoEmbedUrl(nextVideo.vimeoId);
-    bindVimeoSdk();
-    vimeoBindTimers = [setTimeout(listenVimeo, 500), setTimeout(listenVimeo, 1400), setTimeout(listenVimeo, 3000)];
+    loadMediaForVideo(nextVideo);
   }
 
   function openFacOverlay(){
     if (!activeVideo) return;
     clearInterval(seqCountdownTimer);
     seqCountdownTimer = null;
-    vimeoCmd("pause");
+    vipMediaPause();
     mBox.classList.add("fac-mode");
-    const playable = videos.filter(v => !v.comingSoon && v.vimeoId);
+    const playable = videos.filter(v => !v.comingSoon && (v.vimeoId || (v.vipPlayer && v.vipPlayer.mp4Url)));
     facList.innerHTML = playable.map(v => `
       <button type="button" class="fac-item" data-fac-vid="${v.id}">
         <div>
@@ -5119,9 +6320,13 @@ html.is-tablet .modal .m-box.survey-mode {
       pauser.fired = {};
       pauser.last = 0;
       hideExitHint();
-      vimeoCmd("setCurrentTime", 0);
+      if (isVipVideo(activeVideo)) {
+        resetVipState(activeVideo);
+        return;
+      }
+      vipMediaSeek(0);
     }
-    vimeoCmd("play");
+    vipMediaPlay();
     $("close").focus({ preventScroll: true });
   });
   resumeFacBtn.addEventListener("click", openFacOverlay);
@@ -5141,18 +6346,18 @@ html.is-tablet .modal .m-box.survey-mode {
     pauser.endHandled = false;
     pauser.fired = {};
     pauser.last = 0;
-    vimeoCmd("setCurrentTime", 0);
-    vimeoCmd("play");
+    vipMediaSeek(0);
+    vipMediaPlay();
   });
   $("seqFacBtn").addEventListener("click", openFacOverlay);
-  $("facResumeBtn").addEventListener("click", () => { hideFacOverlay(); vimeoCmd("play"); });
+  $("facResumeBtn").addEventListener("click", () => { hideFacOverlay(); if (!vipState.blockingPlayback) vipMediaPlay(); });
   $("facExploreBtn").addEventListener("click", () => { hideFacOverlay(); closeModal(); state.view = "explore"; Object.assign(state, { cat:"All", collection:"All", series:"All" }); update(); });
   facList.addEventListener("click", e => {
     const btn = e.target.closest("[data-fac-vid]");
     if (!btn) return;
     const vid = videos.find(v => v.id === +btn.dataset.facVid);
     if (!vid) return;
-    if (activeVideo && vid.id === activeVideo.id) { hideFacOverlay(); vimeoCmd("play"); return; }
+    if (activeVideo && vid.id === activeVideo.id) { hideFacOverlay(); if (!vipState.blockingPlayback) vipMediaPlay(); return; }
     transitionToVideo(vid, true);
   });
 
@@ -5187,6 +6392,7 @@ html.is-tablet .modal .m-box.survey-mode {
     hideFacOverlay();
     hideExitHint();
     resetShadowState(v, false);
+    resetVipState(v);
   }
 
   function handleVideoEnd(){
@@ -5194,13 +6400,32 @@ html.is-tablet .modal .m-box.survey-mode {
     pauser.fired = {};
     pauser.last = 0;
     hideResume();
-    vimeoCmd("pause"); // Prevent Vimeo's default "More from SOL REViBE Team" end-screen from taking over
+    vipMediaPause(); // Prevent Vimeo's default "More from SOL REViBE Team" end-screen from taking over
     if (pauser.nextVideoId) {
       const nextVid = videos.find(v => v.id === pauser.nextVideoId);
       if (nextVid) {
         showSeqTransition(nextVid, false);
         return;
       }
+    }
+    if (vipState.cfg) {
+      if (!vipState.endTriggered) {
+        vipState.endedAtReflection = true;
+        openVipDock("ending");
+        return;
+      }
+      if (vipState.endingScore === null) {
+        vipState.endedAtReflection = true;
+        openVipDock("ending");
+        return;
+      }
+      if (!vipState.resumedOutro) {
+        openVipReflection(true);
+        return;
+      }
+      showExitHint();
+      showEndReplay();
+      return;
     }
     if (pauser.endSurvey === "shadow-index" || shadowState.cues) {
       if (!shadowState.postTriggered) {
@@ -5233,6 +6458,10 @@ html.is-tablet .modal .m-box.survey-mode {
   function processVimeoEvent(ev, data){
     if (!pauser.active) return;
     if (ev === "play") {
+      if (vipState.blockingPlayback) {
+        vipMediaPause();
+        return;
+      }
       if (shadowState.blockingPlayback) {
         vimeoCmd("pause");
         return;
@@ -5256,6 +6485,14 @@ html.is-tablet .modal .m-box.survey-mode {
       }
     }
     pauser.points.forEach(p => { if (t < p - 0.5) pauser.fired[p] = false; });
+    if (vipState.cfg) {
+      if (typeof vipState.cfg.OPENING_CHECKIN_TIME === "number" && t < vipState.cfg.OPENING_CHECKIN_TIME - 0.5 && vipState.startingScore === null) {
+        vipState.preTriggered = false;
+      }
+      if (typeof vipState.cfg.ENDING_CHECKIN_TIME === "number" && t < vipState.cfg.ENDING_CHECKIN_TIME - 0.5 && vipState.endingScore === null) {
+        vipState.endTriggered = false;
+      }
+    }
     if (shadowState.cues) {
       if (typeof shadowState.cues.preCueSeconds === "number" && t < shadowState.cues.preCueSeconds - 0.5 && shadowState.initialRating === null) {
         shadowState.preTriggered = false;
@@ -5269,7 +6506,22 @@ html.is-tablet .modal .m-box.survey-mode {
       pauser.last = t; return;
     }
     if (ev !== "timeupdate") return;
-    if (shadowState.blockingPlayback) return;
+    if (vipState.blockingPlayback || shadowState.blockingPlayback) return;
+
+    if (vipState.cfg) {
+      const openCue = vipState.cfg.OPENING_CHECKIN_TIME;
+      const endCue = vipState.cfg.ENDING_CHECKIN_TIME;
+      if (typeof openCue === "number" && !vipState.preTriggered && pauser.last < openCue && t >= openCue && t - pauser.last < 3) {
+        pauser.last = openCue;
+        openVipDock("starting", openCue);
+        return;
+      }
+      if (typeof endCue === "number" && !vipState.endTriggered && pauser.last < endCue && t >= endCue && t - pauser.last < 3) {
+        pauser.last = endCue;
+        openVipDock("ending", endCue);
+        return;
+      }
+    }
 
     if (shadowState.cues) {
       const preCue = shadowState.cues.preCueSeconds;
@@ -5439,7 +6691,7 @@ html.is-tablet .modal .m-box.survey-mode {
       const toDelete = [];
       for (let i = 0; i < sessionStorage.length; i++) {
         const k = sessionStorage.key(i);
-        if (k && k.startsWith("solrevibe_shadow_v1_")) toDelete.push(k);
+        if (k && (k.startsWith("solrevibe_shadow_v1_") || k.startsWith("solrevibe_vip_session_v1_"))) toDelete.push(k);
       }
       toDelete.forEach(k => sessionStorage.removeItem(k));
     } catch (_) {}
@@ -5476,13 +6728,10 @@ html.is-tablet .modal .m-box.survey-mode {
     $("m-title").textContent = v.title;
     $("m-desc").textContent = `${v.series || v.category} · ${v.duration} · ${fmtViews(v.views)}`;
     mCheckinTrigger.classList.toggle("visible", v.endSurvey === "thought-loop");
-    mFacilitatorBtn.classList.toggle("visible", !!v.nextVideoId || v.endSurvey === "thought-loop" || v.endSurvey === "shadow-index");
+    mFacilitatorBtn.classList.toggle("visible", !!v.nextVideoId || v.endSurvey === "thought-loop" || v.endSurvey === "shadow-index" || isVipVideo(v));
     modal.classList.add("open"); modal.setAttribute("aria-hidden","false");
     document.body.classList.add("modal-open");
-    armPauses(v);
-    player.src = buildVimeoEmbedUrl(v.vimeoId);
-    bindVimeoSdk();
-    vimeoBindTimers = [setTimeout(listenVimeo, 500), setTimeout(listenVimeo, 1400), setTimeout(listenVimeo, 3000)];
+    loadMediaForVideo(v);
     $("close").focus();
   }
 
@@ -5509,7 +6758,7 @@ html.is-tablet .modal .m-box.survey-mode {
     document.body.classList.remove("modal-open");
     armPauses(null);
     activeVideo = null;
-    if (player) { player.removeAttribute("src"); }
+    if (player) { player.hidden = false; player.removeAttribute("src"); }
     if (shouldReturnHome) {
       clearTemporarySessionStorage();
       resetHomeViewState();
@@ -5669,13 +6918,13 @@ html.is-tablet .modal .m-box.survey-mode {
 
   modal.addEventListener("click", e => {
     if (e.target === modal) {
-      if ((mBox.classList.contains("survey-mode") || mBox.classList.contains("invite-mode") || mBox.classList.contains("shadow-mode") || seqOverlay.classList.contains("show")) && !tlcState.submitted) return;
+      if ((mBox.classList.contains("survey-mode") || mBox.classList.contains("invite-mode") || mBox.classList.contains("shadow-mode") || vipState.blockingPlayback || seqOverlay.classList.contains("show")) && !tlcState.submitted) return;
       closeModal();
     }
   });
   document.addEventListener("keydown", e => {
     if(e.key==="Escape") { closeSeriesModal(); closeComingSoon(); closeModal(); }
-    if(e.key==="Tab" && modal.classList.contains("open") && !mBox.classList.contains("survey-mode") && !mBox.classList.contains("invite-mode")){
+    if(e.key==="Tab" && modal.classList.contains("open") && !mBox.classList.contains("survey-mode") && !mBox.classList.contains("invite-mode") && !mBox.classList.contains("vip-active")){
       const hasCheckinBtn = mCheckinTrigger.classList.contains("visible");
       const r = resumeOverlay.classList.contains("show");
       if (!hasCheckinBtn) {
